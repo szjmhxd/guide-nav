@@ -129,7 +129,7 @@ html.photo-on .hero,html.photo-on .hero-top,html.photo-on .clock,html.photo-on .
 .poem{margin:24px auto 0;max-width:640px;padding:0;transition:opacity .22s var(--ease),transform .22s var(--ease)}
 .poem-kicker{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;font-size:.75rem;line-height:1.3;letter-spacing:.12em;color:var(--hero-2)}
 .trad-chip{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font-size:.6875rem;letter-spacing:.06em}
-.poem blockquote{margin:0;font-family:var(--font-serif);font-size:clamp(1.35rem,3.1vw,2rem);line-height:1.52;font-weight:600;letter-spacing:.03em;color:var(--hero-label);text-wrap:balance;overflow-wrap:anywhere}
+.poem blockquote{margin:0;font-family:var(--font-serif);font-size:clamp(1.35rem,3.1vw,2rem);line-height:1.52;font-weight:600;letter-spacing:.03em;color:var(--hero-label);white-space:pre-line;text-wrap:balance;overflow-wrap:anywhere}
 .poem-meta{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:.875rem;line-height:1.5;color:var(--hero-2)}
 .poem-next{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--hero-label);display:inline-grid;place-items:center;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
 .poem-next:hover{background:var(--fill)}
@@ -253,6 +253,9 @@ dialog.sheet[open]::backdrop{animation:fadeIn .25s ease}
 .field-hint{font-size:.75rem;color:var(--label-2)}
 .inline-form{display:flex;align-items:center;gap:8px}
 .inline-form .field{flex:1;min-width:0}
+.chip-checks{display:flex;flex-wrap:wrap;gap:8px}
+.chip-check{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:12px;background:var(--fill);font-size:.875rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chip-check input{width:18px;height:18px;accent-color:var(--accent-fill)}
 .field{width:100%;height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--label);font:inherit;font-size:1rem;outline:none;-webkit-appearance:none;appearance:none}
 .field:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .field::placeholder{color:var(--label-2);opacity:1}
@@ -467,27 +470,115 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     </section>
 
     <section class="sheet-section">
-      <h3>外观</h3>
+      <h3>文字与图片</h3>
       <div class="group">
         <div class="row">
-          <span class="row-label" id="bgModeLabel">背景样式</span>
-          <div class="seg" role="group" aria-labelledby="bgModeLabel">
-            <button type="button" data-bgmode="default" aria-pressed="true">诗词山水</button>
-            <button type="button" data-bgmode="photo" aria-pressed="false">图片轮播</button>
+          <label class="row-label" for="textSource">文字</label>
+          <select class="field select" id="textSource">
+            <option value="poem">古诗词</option>
+            <option value="hitokoto">一言</option>
+          </select>
+        </div>
+        <div class="stack-row" data-text-field="poem">
+          <div class="row-inline">
+            <label class="field-label" for="poemScope">诗词范围</label>
+            <div class="inline-form">
+              <select class="field select" id="poemScope" style="width:100%">
+                <option value="all">全部诗词</option>
+                <option value="matched">仅背景适配</option>
+              </select>
+            </div>
+            <span class="field-hint" id="poemScopeHint"></span>
+          </div>
+        </div>
+        <div class="stack-row" data-text-field="hitokoto">
+          <div class="row-inline">
+            <span class="field-label">一言分类</span>
+            <div class="chip-checks" id="hitokotoCatChips" role="group" aria-label="一言分类">
+              <label class="chip-check"><input type="checkbox" value="c"> 游戏</label>
+              <label class="chip-check"><input type="checkbox" value="a"> 动漫</label>
+              <label class="chip-check"><input type="checkbox" value="h"> 电影</label>
+              <label class="chip-check"><input type="checkbox" value="j"> 歌曲</label>
+            </div>
+            <span class="field-hint">来自 Hitokoto 一言（动画/游戏/影视/音乐分类）；可多选，至少保留一个。</span>
           </div>
         </div>
         <div class="row">
-          <label class="row-label" for="poemSwitch">显示每日诗词</label>
-          <label class="switch">
-            <input type="checkbox" id="poemSwitch" checked>
-            <span class="track" aria-hidden="true"></span>
-          </label>
+          <label class="row-label" for="wallpaperMode">图片</label>
+          <select class="field select" id="wallpaperMode">
+            <option value="auto">自动匹配</option>
+            <option value="bing">Bing 每日壁纸</option>
+            <option value="rotation">自定义轮换</option>
+          </select>
+        </div>
+        <div class="stack-row" data-img-field="auto">
+          <div class="row-inline">
+            <label class="field-label" for="autoSource">壁纸适配方式</label>
+            <div class="inline-form">
+              <select class="field select" id="autoSource" style="width:100%">
+                <option value="admin">壁纸库（按标签/分类匹配）</option>
+                <option value="wallhaven">Wallhaven API</option>
+                <option value="nekos">nekos.best API v2</option>
+                <option value="custom">自定义壁纸 API</option>
+              </select>
+            </div>
+            <span class="field-hint" id="autoSourceHint"></span>
+          </div>
+          <div data-auto-field="wallhaven">
+            <label class="field-label" for="wallhavenKey">Wallhaven API Key（可选）</label>
+            <div class="inline-form">
+              <input class="field" id="wallhavenKey" type="password" autocomplete="off" spellcheck="false" placeholder="留空也能匿名获取 SFW 壁纸" maxlength="80">
+            </div>
+            <span class="field-hint">在 <a href="https://wallhaven.cc/settings/account" target="_blank" rel="noopener noreferrer">Wallhaven → Account Settings → API Key</a> 获取；只请求 SFW（purity=100）横向 16:9 壁纸。Key 随账号配置保存，仅服务端查询时使用，不写日志。</span>
+          </div>
+          <div data-auto-field="nekos">
+            <label class="field-label" for="nekosCategory">nekos.best 分类（当前免 Key）</label>
+            <div class="inline-form">
+              <select class="field select" id="nekosCategory" style="width:100%">
+                <option value="neko">猫娘 neko</option>
+                <option value="waifu">waifu</option>
+                <option value="husbando">husbando</option>
+                <option value="kitsune">狐娘 kitsune</option>
+              </select>
+            </div>
+            <span class="field-hint">nekos.best API v2 当前无需 API Key，由服务端代理请求；若上游将来要求鉴权，可在服务端适配器中添加。获取失败自动使用保底壁纸。</span>
+          </div>
+          <div data-auto-field="custom">
+            <div class="row-inline">
+              <label class="field-label" for="customWallpaperUrl">自定义壁纸接口 URL</label>
+              <div class="inline-form">
+                <input class="field" id="customWallpaperUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/api/random" maxlength="500">
+              </div>
+            </div>
+            <div class="row-inline">
+              <label class="field-label" for="customWallpaperKey">接口 Key（可选）</label>
+              <div class="inline-form">
+                <input class="field" id="customWallpaperKey" type="password" autocomplete="off" spellcheck="false" placeholder="以 Authorization: Bearer 发送" maxlength="200">
+              </div>
+            </div>
+            <span class="field-hint">接口需返回 JSON，包含 <code>url</code>、<code>data.url</code> 或 <code>results[0].url</code> 字段；不能指向本机或内网地址。</span>
+          </div>
+          <div class="row-inline">
+            <label class="field-label" for="autoFallback">保底壁纸</label>
+            <div class="inline-form">
+              <select class="field select" id="autoFallback" style="width:100%">
+                <option value="bing">Bing 每日壁纸</option>
+                <option value="rotation">自定义轮换图片（随机一张）</option>
+              </select>
+            </div>
+            <span class="field-hint">自动匹配不到、接口失败或图片加载失败时使用；选择「自定义轮换图片」但尚未添加图片时自动回退 Bing。</span>
+          </div>
+        </div>
+        <div class="stack-row" data-img-field="rotation">
+          <span class="field-hint">使用下方「自定义轮换图片」列表；每次刷新会切换到下一张，也可以设置轮换间隔。</span>
         </div>
       </div>
+      <p class="sheet-hint" id="wallpaperSourceHint">只有「文字 = 古诗词」且「图片 = 自动匹配 → 壁纸库（按标签/分类匹配）」时才显示中国传统色配色方案；其它组合不显示颜色方案。</p>
+      <button class="btn btn-secondary" id="saveWallpaperSource" type="button" style="margin-top:10px;width:100%">保存并预览文字与图片</button>
     </section>
 
     <section class="sheet-section">
-      <h3>轮换背景图</h3>
+      <h3>自定义轮换图片</h3>
       <div class="group">
         <div class="stack-row">
           <div class="row-inline">
@@ -524,63 +615,6 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
         </div>
       </div>
       <p class="sheet-hint">未登录时只保存在当前浏览器；登录后会随账号同步。本地图片会自动压缩，链接图片需可公网访问。</p>
-    </section>
-
-    <section class="sheet-section">
-      <h3>每日一句与壁纸来源</h3>
-      <div class="group">
-        <div class="row">
-          <label class="row-label" for="wallpaperProvider">壁纸来源</label>
-          <select class="field select" id="wallpaperProvider">
-            <option value="auto">自动匹配（无匹配用 Bing 托底）</option>
-            <option value="bing">Bing 每日壁纸</option>
-            <option value="wallhaven">Wallhaven</option>
-            <option value="nekos">nekos.best</option>
-            <option value="custom">自定义壁纸接口</option>
-            <option value="scene">仅诗词山水（不加载图片）</option>
-          </select>
-        </div>
-        <div class="stack-row" data-wp-field="wallhaven">
-          <div class="row-inline">
-            <label class="field-label" for="wallhavenKey">Wallhaven API Key（可选）</label>
-            <div class="inline-form">
-              <input class="field" id="wallhavenKey" type="password" autocomplete="off" spellcheck="false" placeholder="留空也能匿名获取 SFW 壁纸" maxlength="80">
-            </div>
-            <span class="field-hint">按诗词意象搜索横向壁纸；只会以 SFW 过滤，Key 随账号配置保存，仅服务端查询时使用，不写日志。</span>
-          </div>
-        </div>
-        <div class="stack-row" data-wp-field="nekos">
-          <div class="row-inline">
-            <label class="field-label" for="nekosCategory">nekos.best 分类（免 Key）</label>
-            <div class="inline-form">
-              <select class="field select" id="nekosCategory" style="width:100%">
-                <option value="neko">猫娘 neko</option>
-                <option value="waifu">waifu</option>
-                <option value="husbando">husbando</option>
-                <option value="kitsune">狐娘 kitsune</option>
-              </select>
-            </div>
-            <span class="field-hint">SFW 二次元插画/壁纸，由服务端代理请求；获取失败时自动用 Bing 日图托底。</span>
-          </div>
-        </div>
-        <div class="stack-row" data-wp-field="custom">
-          <div class="row-inline">
-            <label class="field-label" for="customWallpaperUrl">自定义壁纸接口 URL</label>
-            <div class="inline-form">
-              <input class="field" id="customWallpaperUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/api/random" maxlength="500">
-            </div>
-          </div>
-          <div class="row-inline">
-            <label class="field-label" for="customWallpaperKey">接口密钥（可选）</label>
-            <div class="inline-form">
-              <input class="field" id="customWallpaperKey" type="password" autocomplete="off" spellcheck="false" placeholder="以 Authorization: Bearer 发送" maxlength="200">
-            </div>
-          </div>
-          <span class="field-hint">接口需返回 JSON，包含 <code>url</code>、<code>data.url</code> 或 <code>results[0].url</code> 字段；不能指向本机或内网地址。</span>
-        </div>
-      </div>
-      <p class="sheet-hint" id="wallpaperSourceHint">默认先按管理员配置的壁纸标签/分类匹配；匹配不到图片或加载失败时，用当天的 Bing 壁纸托底；Bing 也不可用时才显示内置中国画场景。若上方开启「图片轮播」并已添加图片，则优先使用你的轮播。</p>
-      <button class="btn btn-secondary" id="saveWallpaperSource" type="button" style="margin-top:10px;width:100%">保存并预览壁纸来源</button>
     </section>
 
     <section class="sheet-section">
@@ -762,6 +796,12 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     waterfall: 'waterfall', willow: 'willow tree', rain: 'rain', autumn: 'autumn leaves', spring: 'spring flowers'
   };
   var WALLPAPER_PROVIDERS = ['auto', 'bing', 'wallhaven', 'nekos', 'custom', 'scene'];
+  var TEXT_SOURCES = ['poem', 'hitokoto'];
+  var POEM_SCOPES = ['all', 'matched'];
+  var HITOKOTO_CATS = ['c', 'a', 'h', 'j'];
+  var WALLPAPER_MODES = ['auto', 'bing', 'rotation'];
+  var AUTO_SOURCES = ['admin', 'wallhaven', 'nekos', 'custom'];
+  var AUTO_FALLBACKS = ['bing', 'rotation'];
   var DEFAULT_SITE_CONFIG = {
     engines: {
       bing: { enabled: true, promo: '' }, google: { enabled: true, promo: '' }, baidu: { enabled: true, promo: '' },
@@ -770,7 +810,8 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     defaultEngine: 'bing',
     sentence: { provider: 'corpus', endpoint: 'https://v1.hitokoto.cn/', categories: ['i'], minLength: 0, maxLength: 60, hasToken: false },
     wallpapers: [],
-    github: { enabled: false }
+    github: { enabled: false },
+    stats: { corpusCount: 0, matchedPoemCount: 0 }
   };
   function clonePlain(obj) { try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return null; } }
   function normalizeSiteConfig(raw) {
@@ -809,6 +850,11 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
       };
     }) : [];
     out.github = { enabled: !!(raw.github && raw.github.enabled) };
+    var stats = raw.stats && typeof raw.stats === 'object' ? raw.stats : {};
+    out.stats = {
+      corpusCount: Math.max(0, Number(stats.corpusCount) || 0),
+      matchedPoemCount: Math.max(0, Number(stats.matchedPoemCount) || 0)
+    };
     return out;
   }
 
@@ -1283,7 +1329,9 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
   var MAX_LOCAL_CHARS = 3200000;
   var DEFAULT_PREFS = {
     view: 'card', poemOn: true, favs: [],
-    bgMode: 'default', photos: [], bgInterval: 60, photoDim: 0.62, bgIndex: 0,
+    textSource: 'poem', poemScope: 'all', hitokotoCats: ['c', 'a', 'h', 'j'],
+    bgMode: 'default', wallpaperMode: 'auto', autoSource: 'admin', autoFallback: 'bing',
+    photos: [], bgInterval: 60, photoDim: 0.62, bgIndex: 0,
     wallpaperProvider: 'auto', wallhavenKey: '', nekosCategory: 'neko',
     customWallpaperUrl: '', customWallpaperKey: '',
     poemDate: '', poemIndex: -1, engine: 'bing', updatedAt: 0
@@ -1302,6 +1350,8 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
   var sentenceRequestSeq = 0;
   var autoWallpaperSeq = 0;
   var autoWallpaperOn = false;
+  var autoWallpaperKind = 'pending';
+  var pageSeed = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   var bingWallpaperCache = null;
   var toastTimer = null;
   var rotationTimer = null;
@@ -1326,20 +1376,36 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     var interval = Number(p.bgInterval);
     var dim = Number(p.photoDim);
     var at = Number(p.updatedAt);
+    var legacyProvider = WALLPAPER_PROVIDERS.indexOf(p.wallpaperProvider) >= 0 ? p.wallpaperProvider : 'auto';
+    var wallpaperMode = WALLPAPER_MODES.indexOf(p.wallpaperMode) >= 0 ? p.wallpaperMode
+      : (legacyProvider === 'bing' ? 'bing' : (p.bgMode === 'photo' ? 'rotation' : 'auto'));
+    var autoSource = AUTO_SOURCES.indexOf(p.autoSource) >= 0 ? p.autoSource
+      : (['wallhaven', 'nekos', 'custom'].indexOf(legacyProvider) >= 0 ? legacyProvider : 'admin');
+    var autoFallback = AUTO_FALLBACKS.indexOf(p.autoFallback) >= 0 ? p.autoFallback : 'bing';
+    var textSource = TEXT_SOURCES.indexOf(p.textSource) >= 0 ? p.textSource : 'poem';
+    var poemScope = POEM_SCOPES.indexOf(p.poemScope) >= 0 ? p.poemScope : 'all';
+    var hitokotoCats = Array.isArray(p.hitokotoCats) ? p.hitokotoCats.filter(function (c) { return HITOKOTO_CATS.indexOf(c) >= 0; }) : [];
+    if (!hitokotoCats.length) hitokotoCats = HITOKOTO_CATS.slice();
     return {
       view: p.view === 'list' ? 'list' : 'card',
-      poemOn: typeof p.poemOn === 'boolean' ? p.poemOn : true,
+      poemOn: true,
       favs: Array.isArray(p.favs) ? p.favs.filter(function (f) { return f && f.name && f.url; }).map(function (f) {
         return { id: String(f.id || uid()), name: String(f.name).slice(0, 60), url: String(f.url), desc: String(f.desc || '').slice(0, 120), icon: String(f.icon || '').slice(0, 800) };
       }) : [],
-      bgMode: p.bgMode === 'photo' ? 'photo' : 'default',
+      textSource: textSource,
+      poemScope: poemScope,
+      hitokotoCats: hitokotoCats,
+      wallpaperMode: wallpaperMode,
+      autoSource: autoSource,
+      autoFallback: autoFallback,
+      bgMode: wallpaperMode === 'rotation' ? 'photo' : 'default',
       photos: Array.isArray(p.photos) ? p.photos.filter(function (x) { return x && x.src && x.id; }).map(function (x) {
         return { id: String(x.id), kind: x.kind === 'local' ? 'local' : 'url', name: String(x.name || '').slice(0, 120), src: String(x.src) };
       }) : [],
       bgInterval: [0, 30, 60, 300].indexOf(interval) >= 0 ? interval : 60,
       photoDim: isFinite(dim) && dim > 0 ? Math.min(0.8, Math.max(0.58, dim)) : 0.62,
       bgIndex: Number.isInteger(p.bgIndex) ? p.bgIndex : 0,
-      wallpaperProvider: WALLPAPER_PROVIDERS.indexOf(p.wallpaperProvider) >= 0 ? p.wallpaperProvider : 'auto',
+      wallpaperProvider: legacyProvider,
       wallhavenKey: typeof p.wallhavenKey === 'string' ? p.wallhavenKey.trim().slice(0, 80) : '',
       nekosCategory: ['neko', 'waifu', 'husbando', 'kitsune'].indexOf(p.nekosCategory) >= 0 ? p.nekosCategory : 'neko',
       customWallpaperUrl: typeof p.customWallpaperUrl === 'string' ? p.customWallpaperUrl.trim().slice(0, 500) : '',
@@ -1425,6 +1491,24 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     renderScene(poem || currentPoem, dark);
   }
 
+  function paletteAllowed() {
+    return prefs.textSource === 'poem' && prefs.wallpaperMode === 'auto' && prefs.autoSource === 'admin'
+      && (autoWallpaperKind === 'matched' || autoWallpaperKind === 'scene');
+  }
+
+  function refreshPaletteVisibility() {
+    var allowed = !!(currentPoem && paletteAllowed());
+    if (paletteStrip) paletteStrip.hidden = !allowed;
+    if (tradChip) tradChip.hidden = !allowed;
+    if (allowed && currentPoem) {
+      applyPalette(currentPoem.c, currentPoem);
+    } else {
+      root.style.removeProperty('--paper');
+      var sc = $('#scene');
+      if (sc) sc.innerHTML = '';
+    }
+  }
+
   function renderPaletteStrip(name) {
     var el = $('#paletteStrip');
     if (!el) return;
@@ -1478,9 +1562,8 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     poemMeta.textContent = p.d + ' · ' + p.a + '《' + p.t + '》';
     tradChip.textContent = p.c;
     tradChip.title = '中国传统色配色 · ' + p.c;
-    colorName.textContent = paletteByName(p.c).colors[0][0];
+    if (colorName) colorName.textContent = paletteByName(p.c).colors[0][0];
     renderPaletteStrip(p.c);
-    applyPalette(p.c, p);
     applyExternalWallpaper(poemSubject(p));
     if (animate) {
       poemBox.classList.remove('swap');
@@ -1491,16 +1574,10 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
 
   function initBuiltinPoem() {
     if (!POEMS.length) return;
-    var today = todayKey();
-    var idx;
-    if (prefs.poemDate === today && prefs.poemIndex >= 0 && prefs.poemIndex < POEMS.length) {
-      idx = prefs.poemIndex;
-    } else {
-      idx = hashStr(today) % POEMS.length;
-      prefs.poemDate = today;
-      prefs.poemIndex = idx;
-      savePrefs(true, true);
-    }
+    var idx = Math.floor(Math.random() * POEMS.length);
+    prefs.poemDate = todayKey();
+    prefs.poemIndex = idx;
+    savePrefs(true, true);
     showPoem(idx, false);
     applyPoemVisibility();
   }
@@ -1528,9 +1605,8 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     poemMeta.title = p.tags.length ? '标签：' + p.tags.join('、') : '';
     tradChip.textContent = p.c;
     tradChip.title = '中国传统色配色 · ' + p.c;
-    colorName.textContent = paletteByName(p.c).colors[0][0];
+    if (colorName) colorName.textContent = paletteByName(p.c).colors[0][0];
     renderPaletteStrip(p.c);
-    applyPalette(p.c, p);
     applyExternalWallpaper(s);
     if (animate) {
       poemBox.classList.remove('swap');
@@ -1539,19 +1615,35 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     }
   }
 
+  function buildSentenceUrl() {
+    var params = [];
+    if (prefs.textSource === 'hitokoto') {
+      params.push('source=hitokoto');
+      var cats = (prefs.hitokotoCats && prefs.hitokotoCats.length ? prefs.hitokotoCats : HITOKOTO_CATS).filter(function (c) { return HITOKOTO_CATS.indexOf(c) >= 0; });
+      if (!cats.length) cats = HITOKOTO_CATS.slice();
+      params.push('cats=' + encodeURIComponent(cats.join(',')));
+    } else {
+      params.push('source=poem');
+      var scope = prefs.poemScope === 'matched' && siteConfig.stats && siteConfig.stats.matchedPoemCount > 0 ? 'matched' : 'all';
+      params.push('scope=' + scope);
+    }
+    params.push('nonce=' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+    return '/sentence?' + params.join('&');
+  }
+
   function fetchDailySentence(animate, manual) {
     var seq = ++sentenceRequestSeq;
     var btn = $('#nextPoem');
     if (btn) btn.disabled = true;
-    var url = '/sentence' + (manual ? '?nonce=' + Date.now() : '');
+    var url = buildSentenceUrl();
     return apiRequest(url).then(function (r) {
       if (seq !== sentenceRequestSeq) return;
       if (!r.res.ok || !r.data || !r.data.sentence || !r.data.sentence.text) throw new Error('sentence unavailable');
       showExternalSentence(r.data.sentence, animate);
     }).catch(function () {
       if (seq !== sentenceRequestSeq) return;
-      if (!currentPoem || !currentPoem.external) initBuiltinPoem();
-      if (manual) showToast('每日一句接口暂时不可用，已保留当前内容');
+      if (!currentPoem || manual) initBuiltinPoem();
+      if (manual) showToast(prefs.textSource === 'hitokoto' ? '一言接口暂时不可用，已换用内置诗词' : '诗词接口暂时不可用，已换用内置诗词');
     }).then(function () {
       if (seq === sentenceRequestSeq && btn) btn.disabled = false;
     });
@@ -1559,28 +1651,21 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
 
   function initPoem() {
     applyPoemVisibility();
-    var provider = (siteConfig.sentence && siteConfig.sentence.provider) || 'builtin';
-    if (provider === 'builtin') {
-      sentenceRequestSeq++;
-      initBuiltinPoem();
-      return;
-    }
+    currentPoem = null;
+    fetchDailySentence(false, false);
+  }
+
+  function reloadText() {
     currentPoem = null;
     fetchDailySentence(false, false);
   }
 
   function nextPoem() {
-    var provider = (siteConfig.sentence && siteConfig.sentence.provider) || 'builtin';
-    if (provider !== 'builtin') { fetchDailySentence(true, true); return; }
-    var idx = (currentPoemIndex + 1) % POEMS.length;
-    prefs.poemDate = todayKey();
-    prefs.poemIndex = idx;
-    savePrefs();
-    showPoem(idx, true);
+    fetchDailySentence(true, true);
   }
 
   function applyPoemVisibility() {
-    poemBox.hidden = !prefs.poemOn;
+    poemBox.hidden = false;
   }
 
   /* ---------- 搜索引擎与站点配置（推广参数仅管理员可配） ---------- */
@@ -2063,13 +2148,14 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
         autoWallpaperSeq++;
         autoWallpaperOn = false;
         root.classList.add('photo-on');
+        markAutoKind('rotation');
         return true;
       }).catch(function () {
         tries++;
         i = (i + 1) % len;
         if (tries >= len) {
           deactivatePhoto();
-          showToast('背景图片加载失败，已切换回诗词山水');
+          showToast('背景图片加载失败');
           return false;
         }
         return tryNext();
@@ -2128,12 +2214,17 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
   function clearAutoWallpaper() {
     autoWallpaperSeq++;
     autoWallpaperOn = false;
-    if (prefs.bgMode !== 'photo') deactivatePhoto();
+    if (prefs.wallpaperMode !== 'rotation') deactivatePhoto();
   }
 
-  function showAutoWallpaper(url, seq) {
+  function markAutoKind(kind) {
+    autoWallpaperKind = kind || 'fallback';
+    refreshPaletteVisibility();
+  }
+
+  function showAutoWallpaper(url, seq, kind) {
     return preloadImage(url).then(function () {
-      if (seq !== autoWallpaperSeq || (prefs.bgMode === 'photo' && photoList().length)) return false;
+      if (seq !== autoWallpaperSeq || (prefs.wallpaperMode === 'rotation' && photoList().length)) return false;
       var nextEl = activePhotoLayer === 0 ? photoB : photoA;
       var oldEl = activePhotoLayer === 0 ? photoA : photoB;
       setLayerPhoto(nextEl, url);
@@ -2142,96 +2233,110 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
       activePhotoLayer = 1 - activePhotoLayer;
       root.classList.add('photo-on');
       autoWallpaperOn = true;
+      markAutoKind(kind || 'fallback');
       return true;
     }).catch(function () { return false; });
   }
 
   function bingFallback(seq) {
     fetchBingWallpaper().then(function (data) {
-      if (seq !== autoWallpaperSeq || (prefs.bgMode === 'photo' && photoList().length)) return null;
-      return showAutoWallpaper(data.url, seq);
+      if (seq !== autoWallpaperSeq || (prefs.wallpaperMode === 'rotation' && photoList().length)) return null;
+      return showAutoWallpaper(data.url, seq, 'fallback');
     }).then(function (ok) {
-      if (!ok && seq === autoWallpaperSeq && !(prefs.bgMode === 'photo' && photoList().length)) {
+      if (!ok && seq === autoWallpaperSeq && !(prefs.wallpaperMode === 'rotation' && photoList().length)) {
         autoWallpaperOn = false;
         deactivatePhoto();
+        markAutoKind('scene');
       }
     }).catch(function () {
-      if (seq === autoWallpaperSeq && !(prefs.bgMode === 'photo' && photoList().length)) {
+      if (seq === autoWallpaperSeq && !(prefs.wallpaperMode === 'rotation' && photoList().length)) {
         autoWallpaperOn = false;
         deactivatePhoto();
+        markAutoKind('scene');
       }
     });
   }
 
-  /* 解析当前用户选择的壁纸来源：用户轮播 > 指定来源/管理员匹配 > Bing 日图托底 > 内置中国画场景 */
+  function fallbackBackground(seq) {
+    if (seq !== autoWallpaperSeq) return;
+    if (prefs.wallpaperMode === 'auto' && prefs.autoFallback === 'rotation') {
+      var list = photoList();
+      if (list.length) {
+        var pick = list[Math.floor(Math.random() * list.length)];
+        showAutoWallpaper(pick.src, seq, 'fallback').then(function (ok) {
+          if (!ok && seq === autoWallpaperSeq) bingFallback(seq);
+        });
+        return;
+      }
+    }
+    bingFallback(seq);
+  }
+
+  /* 解析当前用户选择的图片来源：自定义轮换 > 自动匹配（壁纸库/API + 保底） > Bing 每日 */
   function applyExternalWallpaper(subject) {
     autoWallpaperSeq++;
     var seq = autoWallpaperSeq;
-    if (prefs.bgMode === 'photo' && photoList().length) { autoWallpaperOn = false; return; }
-    if (!subject) return;
-    var provider = WALLPAPER_PROVIDERS.indexOf(prefs.wallpaperProvider) >= 0 ? prefs.wallpaperProvider : 'auto';
-    if (provider === 'scene') {
-      autoWallpaperOn = false;
-      deactivatePhoto();
-      return;
-    }
-    function fallbackBing() {
-      if (seq === autoWallpaperSeq) bingFallback(seq);
-    }
-    function tryUrl(url) {
-      if (!url) { fallbackBing(); return; }
-      showAutoWallpaper(url, seq).then(function (ok) {
-        if (!ok && seq === autoWallpaperSeq) fallbackBing();
+    if (prefs.wallpaperMode === 'rotation' && photoList().length) { autoWallpaperOn = false; markAutoKind('rotation'); return; }
+    markAutoKind('pending');
+    if (!subject) { fallbackBackground(seq); return; }
+    var mode = WALLPAPER_MODES.indexOf(prefs.wallpaperMode) >= 0 ? prefs.wallpaperMode : 'auto';
+    if (mode === 'bing') { bingFallback(seq); return; }
+    if (mode === 'rotation') { fallbackBackground(seq); return; }
+    function tryUrl(url, kind) {
+      if (!url) { fallbackBackground(seq); return; }
+      showAutoWallpaper(url, seq, kind).then(function (ok) {
+        if (!ok && seq === autoWallpaperSeq) fallbackBackground(seq);
       });
     }
-    if (provider === 'bing') { fallbackBing(); return; }
-    if (provider === 'auto') {
+    var src = AUTO_SOURCES.indexOf(prefs.autoSource) >= 0 ? prefs.autoSource : 'admin';
+    if (src === 'admin') {
       var entry = findWallpaperForSubject(subject);
-      if (!entry || entry.type === 'bing') { fallbackBing(); return; }
+      if (!entry || entry.type === 'bing') { fallbackBackground(seq); return; }
       var urls = entry.urls || [];
-      if (!urls.length) { fallbackBing(); return; }
-      var idx = hashStr(todayKey() + '|' + entry.id + '|' + (subject.text || '')) % urls.length;
-      tryUrl(urls[idx]);
+      if (!urls.length) { fallbackBackground(seq); return; }
+      var idx = hashStr(todayKey() + '|' + entry.id + '|' + (subject.text || '') + '|' + pageSeed + '|' + seq) % urls.length;
+      tryUrl(urls[idx], 'matched');
       return;
     }
-    if (provider === 'wallhaven') {
+    var nonce = encodeURIComponent(pageSeed + '-' + seq + '-' + Date.now().toString(36));
+    if (src === 'wallhaven') {
       var q = WALLHAVEN_QUERY[subject.scene] || 'landscape';
       var cat = ['a', 'b', 'c'].indexOf(subject.type) >= 0 ? 'anime' : 'all';
-      var wu = '/wallpaper/wallhaven?q=' + encodeURIComponent(q) + '&cat=' + cat;
+      var wu = '/wallpaper/wallhaven?q=' + encodeURIComponent(q) + '&cat=' + cat + '&nonce=' + nonce;
       if (prefs.wallhavenKey) wu += '&key=' + encodeURIComponent(prefs.wallhavenKey);
       apiRequest(wu).then(function (r) {
         if (seq !== autoWallpaperSeq) return;
-        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url);
-        else fallbackBing();
-      }).catch(fallbackBing);
+        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url, 'api');
+        else fallbackBackground(seq);
+      }).catch(function () { fallbackBackground(seq); });
       return;
     }
-    if (provider === 'nekos') {
-      apiRequest('/wallpaper/nekos?category=' + encodeURIComponent(prefs.nekosCategory || 'neko')).then(function (r) {
+    if (src === 'nekos') {
+      apiRequest('/wallpaper/nekos?category=' + encodeURIComponent(prefs.nekosCategory || 'neko') + '&nonce=' + nonce).then(function (r) {
         if (seq !== autoWallpaperSeq) return;
-        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url);
-        else fallbackBing();
-      }).catch(fallbackBing);
+        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url, 'api');
+        else fallbackBackground(seq);
+      }).catch(function () { fallbackBackground(seq); });
       return;
     }
-    if (provider === 'custom') {
-      if (!prefs.customWallpaperUrl) { fallbackBing(); return; }
-      var cu = '/wallpaper/custom?url=' + encodeURIComponent(prefs.customWallpaperUrl);
+    if (src === 'custom') {
+      if (!prefs.customWallpaperUrl) { fallbackBackground(seq); return; }
+      var cu = '/wallpaper/custom?url=' + encodeURIComponent(prefs.customWallpaperUrl) + '&nonce=' + nonce;
       if (prefs.customWallpaperKey) cu += '&key=' + encodeURIComponent(prefs.customWallpaperKey);
       apiRequest(cu).then(function (r) {
         if (seq !== autoWallpaperSeq) return;
-        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url);
-        else fallbackBing();
-      }).catch(fallbackBing);
+        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url, 'api');
+        else fallbackBackground(seq);
+      }).catch(function () { fallbackBackground(seq); });
       return;
     }
-    fallbackBing();
+    fallbackBackground(seq);
   }
 
   function applyBackground(initial) {
     stopRotation();
     var list = photoList();
-    if (prefs.bgMode !== 'photo' || !list.length) {
+    if (prefs.wallpaperMode !== 'rotation' || !list.length) {
       photoRequestSeq++;
       autoWallpaperOn = false;
       deactivatePhoto();
@@ -2243,7 +2348,7 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     autoWallpaperSeq++;
     autoWallpaperOn = false;
     var idx = ((Number(prefs.bgIndex) || 0) % list.length + list.length) % list.length;
-    if (initial && Number(prefs.bgInterval) === 0) {
+    if (initial) {
       idx = (idx + 1) % list.length;
       prefs.bgIndex = idx;
       savePrefs(true, true);
@@ -2271,7 +2376,7 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     var localChars = (prefs.photos || []).reduce(function (n, p) { return n + (p.kind === 'local' && p.src ? p.src.length : 0); }, 0);
     if (hint) hint.textContent = localChars ? '约 ' + (localChars * 0.75 / 1024 / 1024).toFixed(2) + ' MB' : '';
     if (!list.length) {
-      photoListEl.innerHTML = '<div class="empty-note">' + (prefs.bgMode === 'photo' ? '还没有背景图片，当前仍显示诗词山水。' : '还没有添加背景图片。') + '</div>';
+      photoListEl.innerHTML = '<div class="empty-note">' + (prefs.wallpaperMode === 'rotation' ? '还没有背景图片，自定义轮换会先回退保底壁纸。' : '还没有添加背景图片。') + '</div>';
       return;
     }
     photoListEl.innerHTML = list.map(function (p, i) {
@@ -2322,7 +2427,11 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     function next(i) {
       if (i >= list.length) {
         if (!added) return;
-        if (prefs.bgMode !== 'photo') { prefs.bgMode = 'photo'; savePrefs(true, true); }
+        if (!(prefs.wallpaperMode === 'auto' && prefs.autoFallback === 'rotation') && prefs.wallpaperMode !== 'rotation') {
+          prefs.wallpaperMode = 'rotation';
+          prefs.bgMode = 'photo';
+          savePrefs(true, true);
+        }
         syncSettings();
         applyBackground(false);
         syncSettings();
@@ -2372,8 +2481,11 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     var tail = u.pathname.split('/').filter(Boolean).pop() || u.hostname;
     prefs.photos.push({ id: uid(), kind: 'url', name: tail.slice(0, 32), src: u.href });
     if (!savePrefs()) { prefs.photos.pop(); return; }
-    prefs.bgMode = 'photo';
-    savePrefs(true, true);
+    if (!(prefs.wallpaperMode === 'auto' && prefs.autoFallback === 'rotation')) {
+      prefs.wallpaperMode = 'rotation';
+      prefs.bgMode = 'photo';
+      savePrefs(true, true);
+    }
     input.value = '';
     syncSettings();
     applyBackground(false);
@@ -2406,11 +2518,6 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
   }
 
   function syncSettings() {
-    $$('[data-bgmode]').forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.bgmode === prefs.bgMode));
-    });
-    var sw = $('#poemSwitch');
-    if (sw) sw.checked = !!prefs.poemOn;
     var sel = $('#bgInterval');
     if (sel) sel.value = String(prefs.bgInterval);
     var range = $('#dimRange');
@@ -2425,28 +2532,61 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
   }
 
   function updateWallpaperSourceVisibility() {
-    var prov = $('#wallpaperProvider') ? $('#wallpaperProvider').value : 'auto';
-    $$('[data-wp-field]').forEach(function (el) {
-      el.hidden = el.dataset.wpField !== prov;
+    var ts = $('#textSource') ? $('#textSource').value : 'poem';
+    $$('[data-text-field]').forEach(function (el) {
+      el.hidden = el.dataset.textField !== ts;
     });
-    var hint = $('#wallpaperSourceHint');
+    var wm = $('#wallpaperMode') ? $('#wallpaperMode').value : 'auto';
+    $$('[data-img-field]').forEach(function (el) {
+      el.hidden = el.dataset.imgField !== wm;
+    });
+    var src = $('#autoSource') ? $('#autoSource').value : 'admin';
+    $$('[data-auto-field]').forEach(function (el) {
+      el.hidden = el.dataset.autoField !== src;
+    });
+    var hint = $('#autoSourceHint');
     if (hint) {
-      var texts = {
-        auto: '先按管理员配置的壁纸标签/分类匹配；匹配不到图片或加载失败时，用当天的 Bing 壁纸托底；Bing 也不可用时才显示内置中国画场景。若上方开启「图片轮播」并已添加图片，则优先使用你的轮播。',
-        bing: '始终使用当天的 Bing 壁纸；拉取失败时显示内置中国画场景。',
-        wallhaven: '按当前诗词/句子的意象（山水、明月、花木等）向 Wallhaven 搜索横向 SFW 壁纸；失败或匹配不到时用 Bing 日图托底。',
-        nekos: '按所选 nekos.best 分类随机获取二次元图片；失败时用 Bing 日图托底。',
-        custom: '请求你填写的自定义接口，读取返回 JSON 中的图片地址；失败时用 Bing 日图托底。接口地址不能指向本机或内网。',
-        scene: '不加载任何图片，只显示根据诗词/句子生成的中国画配色与场景。'
+      var hints = {
+        admin: '使用管理员后台「分类壁纸」中按标签/分类匹配到的壁纸；只有这种组合会显示诗词中国传统色配色方案。',
+        wallhaven: '按当前诗词意象（山水、明月、花木等）搜索横向 SFW 壁纸；一言分类为动画/漫画/游戏时自动使用 anime 分类。',
+        nekos: '按所选分类随机获取二次元插画/壁纸，由服务端代理请求。',
+        custom: '请求你填写的自定义接口，读取返回 JSON 中的图片地址。'
       };
-      hint.textContent = texts[prov] || texts.auto;
+      hint.textContent = hints[src] || hints.admin;
+    }
+    var scHint = $('#poemScopeHint');
+    if (scHint) {
+      var total = (siteConfig.stats && siteConfig.stats.corpusCount) || 0;
+      var matched = (siteConfig.stats && siteConfig.stats.matchedPoemCount) || 0;
+      scHint.textContent = '全部 ' + (total || '—') + ' 首（均已标注 12 类中国画场景与配色）；「仅背景适配」当前 ' + matched + ' 首（按诗词标签命中管理员配置的图片壁纸标签，不含全部分类兜底）。';
+    }
+    var hintWP = $('#wallpaperSourceHint');
+    if (hintWP) {
+      var showColor = ts === 'poem' && wm === 'auto' && src === 'admin';
+      hintWP.textContent = showColor
+        ? '当前组合为「古诗词 + 壁纸库适配」：显示中国传统色配色方案；匹配不到或加载失败回退保底壁纸时隐藏配色。'
+        : '当前组合不显示中国传统色配色方案（只有「古诗词 + 自动匹配 → 壁纸库」才显示）。';
     }
   }
 
   function syncWallpaperSourceUI() {
-    var prov = WALLPAPER_PROVIDERS.indexOf(prefs.wallpaperProvider) >= 0 ? prefs.wallpaperProvider : 'auto';
-    var ps = $('#wallpaperProvider');
-    if (ps) ps.value = prov;
+    var ts = $('#textSource'); if (ts) ts.value = prefs.textSource;
+    var ps = $('#poemScope');
+    if (ps) {
+      var matched = (siteConfig.stats && siteConfig.stats.matchedPoemCount) || 0;
+      var opt = ps.querySelector('option[value="matched"]');
+      if (opt) {
+        opt.disabled = matched <= 0;
+        opt.textContent = matched > 0 ? '仅背景适配（' + matched + ' 首）' : '仅背景适配（后台未配置）';
+      }
+      ps.value = prefs.poemScope === 'matched' && matched > 0 ? 'matched' : 'all';
+    }
+    $$('#hitokotoCatChips input[type="checkbox"]').forEach(function (cb) {
+      cb.checked = (prefs.hitokotoCats || HITOKOTO_CATS).indexOf(cb.value) >= 0;
+    });
+    var wm = $('#wallpaperMode'); if (wm) wm.value = prefs.wallpaperMode;
+    var as = $('#autoSource'); if (as) as.value = prefs.autoSource;
+    var af = $('#autoFallback'); if (af) af.value = prefs.autoFallback;
     var hk = $('#wallhavenKey'); if (hk) hk.value = prefs.wallhavenKey || '';
     var nc = $('#nekosCategory'); if (nc) nc.value = prefs.nekosCategory || 'neko';
     var cu = $('#customWallpaperUrl'); if (cu) cu.value = prefs.customWallpaperUrl || '';
@@ -2454,22 +2594,39 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     updateWallpaperSourceVisibility();
   }
 
-  function commitWallpaperSource(msg) {
-    var ps = $('#wallpaperProvider');
-    prefs.wallpaperProvider = ps && WALLPAPER_PROVIDERS.indexOf(ps.value) >= 0 ? ps.value : 'auto';
+  function readTextPrefsFromUI() {
+    prefs.textSource = ($('#textSource') && $('#textSource').value === 'hitokoto') ? 'hitokoto' : 'poem';
+    var matched = (siteConfig.stats && siteConfig.stats.matchedPoemCount) || 0;
+    prefs.poemScope = ($('#poemScope') && $('#poemScope').value === 'matched' && matched > 0) ? 'matched' : 'all';
+    var cats = $$('#hitokotoCatChips input[type="checkbox"]').filter(function (cb) { return cb.checked; })
+      .map(function (cb) { return cb.value; }).filter(function (c) { return HITOKOTO_CATS.indexOf(c) >= 0; });
+    if (!cats.length) cats = HITOKOTO_CATS.slice();
+    prefs.hitokotoCats = cats;
+  }
+
+  function commitWallpaperSource(msg, reloadTextNeeded) {
+    readTextPrefsFromUI();
+    prefs.wallpaperMode = ($('#wallpaperMode') && WALLPAPER_MODES.indexOf($('#wallpaperMode').value) >= 0) ? $('#wallpaperMode').value : 'auto';
+    prefs.autoSource = ($('#autoSource') && AUTO_SOURCES.indexOf($('#autoSource').value) >= 0) ? $('#autoSource').value : 'admin';
+    prefs.autoFallback = ($('#autoFallback') && AUTO_FALLBACKS.indexOf($('#autoFallback').value) >= 0) ? $('#autoFallback').value : 'bing';
     prefs.wallhavenKey = ($('#wallhavenKey') ? $('#wallhavenKey').value : '').trim().slice(0, 80);
     prefs.nekosCategory = ($('#nekosCategory') && ['neko', 'waifu', 'husbando', 'kitsune'].indexOf($('#nekosCategory').value) >= 0) ? $('#nekosCategory').value : 'neko';
     var cu = ($('#customWallpaperUrl') ? $('#customWallpaperUrl').value : '').trim().slice(0, 500);
     if (cu && !/^https?:\/\//i.test(cu)) {
       showToast('自定义接口地址请以 http:// 或 https:// 开头');
-      return;
+      return false;
     }
     prefs.customWallpaperUrl = cu;
     prefs.customWallpaperKey = ($('#customWallpaperKey') ? $('#customWallpaperKey').value : '').trim().slice(0, 200);
+    prefs.wallpaperProvider = (prefs.wallpaperMode === 'bing') ? 'bing'
+      : (prefs.wallpaperMode === 'auto' && ['wallhaven', 'nekos', 'custom'].indexOf(prefs.autoSource) >= 0 ? prefs.autoSource : 'auto');
+    prefs.bgMode = prefs.wallpaperMode === 'rotation' ? 'photo' : 'default';
     savePrefs();
     updateWallpaperSourceVisibility();
-    applyBackground(false);
+    if (reloadTextNeeded) reloadText();
+    else applyBackground(false);
     if (msg) showToast(msg);
+    return true;
   }
 
   function openSettings() {
@@ -2658,27 +2815,31 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
 
   $('#nextPoem').addEventListener('click', nextPoem);
 
-  $$('[data-bgmode]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      prefs.bgMode = btn.dataset.bgmode === 'photo' ? 'photo' : 'default';
-      savePrefs();
-      syncSettings();
-      if (prefs.bgMode === 'photo' && !photoList().length) {
-        showToast('先添加一张背景图片');
-      }
-      applyBackground(false);
-      syncSettings();
-    });
+  $('#textSource').addEventListener('change', function () {
+    if (!commitWallpaperSource(null, true)) return;
   });
-
-  $('#poemSwitch').addEventListener('change', function (e) {
-    prefs.poemOn = !!e.target.checked;
-    savePrefs();
-    applyPoemVisibility();
+  $('#poemScope').addEventListener('change', function () { commitWallpaperSource(null, true); });
+  $('#hitokotoCatChips').addEventListener('change', function (e) {
+    var boxes = $$('#hitokotoCatChips input[type="checkbox"]');
+    if (!boxes.some(function (cb) { return cb.checked; })) {
+      e.target.checked = true;
+      showToast('一言分类至少保留一个');
+      return;
+    }
+    commitWallpaperSource(null, true);
   });
-
-  $('#wallpaperProvider').addEventListener('change', function () { commitWallpaperSource(); });
-  $('#saveWallpaperSource').addEventListener('click', function () { commitWallpaperSource('壁纸来源已保存并应用'); });
+  $('#wallpaperMode').addEventListener('change', function () {
+    commitWallpaperSource(null, false);
+    if (prefs.wallpaperMode === 'rotation' && !photoList().length) showToast('自定义轮换还没有图片，会先使用保底壁纸');
+    syncSettings();
+  });
+  ['autoSource', 'autoFallback'].forEach(function (id) {
+    var el = $('#' + id);
+    if (el) el.addEventListener('change', function () { commitWallpaperSource(); syncSettings(); });
+  });
+  $('#saveWallpaperSource').addEventListener('click', function () {
+    if (commitWallpaperSource('文字与图片已保存并应用', true)) applyBackground(false);
+  });
   ['wallhavenKey', 'nekosCategory', 'customWallpaperUrl', 'customWallpaperKey'].forEach(function (id) {
     var el = $('#' + id);
     if (el) el.addEventListener('change', function () { commitWallpaperSource(); });
@@ -2735,7 +2896,7 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
 
   if (window.matchMedia) {
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var onSchemeChange = function () { if (currentPoem) applyPalette(currentPoem.c, currentPoem); };
+    var onSchemeChange = function () { refreshPaletteVisibility(); };
     if (mq.addEventListener) mq.addEventListener('change', onSchemeChange);
     else if (mq.addListener) mq.addListener(onSchemeChange);
   }

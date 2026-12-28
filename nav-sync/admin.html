@@ -576,7 +576,7 @@
         <div class="group">
           <div class="group-head">
             <h3>分类壁纸</h3>
-            <p>按每日一句/古诗词的分类或标签匹配背景图片：标签匹配优先（多个标签用逗号分隔，命中任意一个即可），其次按分类匹配，再回退「全部分类」。都匹配不到时，导航页会用 Bing 当日壁纸托底；用户自己开启图片轮播或选择 Wallhaven / nekos.best 时，优先使用用户设置。</p>
+            <p>按每日一句/古诗词的分类或标签匹配背景图片：标签匹配优先（多个标签用逗号分隔，命中任意一个即可；诗词大语料自带 12 类场景标签：山水、江河、翠竹、花木、荷花、明月、冰雪、瀑布、杨柳、烟雨、秋色、春光），其次按分类匹配，再回退「全部分类」。都匹配不到时用 Bing 当日壁纸托底。导航页「仅背景适配」只统计标签命中图片壁纸的诗词（不含「全部分类」兜底）。</p>
           </div>
           <div id="wallpaperList"></div>
           <div class="group-body">
@@ -1060,7 +1060,7 @@
       corpusHint.hidden = p !== 'corpus' && p !== 'builtin';
       if (p === 'corpus') {
         corpusHint.textContent = state.corpusCount
-          ? '已导入 ' + state.corpusCount + ' 首短诗词，带题材标签与中国画场景配色；无需接口地址，每日一句按日期固定，点「换一句」随机。'
+          ? '已导入 ' + state.corpusCount + ' 首短诗词，带题材标签与中国画场景配色；无需接口地址，每次刷新随机取一首，点「换一句」也会换新。'
           : '尚未找到 poetry_corpus.json，请先运行 import_poetry.py 生成并上传到 /opt/nav-sync/。';
       } else if (p === 'builtin') {
         corpusHint.textContent = '使用打包在 index.html 里的 72 首精选诗词，完全离线可用。';
