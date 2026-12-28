@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>导航管理</title>
+<style>
+  :root {
+    --bg-grouped: #f2f2f7;
+    --bg-cell: #ffffff;
+    --label: #000000;
+    --label-2: rgba(60, 60, 67, 0.73);
+    --placeholder: rgba(60, 60, 67, 0.76);
+    --fill-2: rgba(120, 120, 128, 0.12);
+    --fill-3: rgba(120, 120, 128, 0.2);
+    --separator: rgba(60, 60, 67, 0.18);
+    --accent: #007aff;
+    --accent-fill: #0071ec;
+    --accent-text: #0062ce;
+    --danger: #d70015;
+    --success: #248a3d;
+    --radius: 14px;
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-grouped: #000000;
+      --bg-cell: #1c1c1e;
+      --label: #ffffff;
+      --label-2: rgba(235, 235, 245, 0.6);
+      --placeholder: rgba(235, 235, 245, 0.6);
+      --fill-2: rgba(120, 120, 128, 0.24);
+      --fill-3: rgba(120, 120, 128, 0.36);
+      --separator: rgba(84, 84, 88, 0.6);
+      --accent: #0a84ff;
+      --accent-fill: #0974df;
+      --accent-text: #3f9eff;
+      --danger: #ff453a;
+      --success: #30d158;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg-grouped);
+    color: var(--label);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    min-height: 100dvh;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .muted { color: var(--label-2); }
+  .small { font-size: 13px; }
+
+  .center-wrap {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+  }
+  .login-card {
+    width: min(380px, 100%);
+    background: var(--bg-cell);
+    border-radius: 22px;
+    padding: 28px 24px 24px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  }
+  .login-card h1 { margin: 0 0 4px; font-size: 28px; line-height: 1.2; font-weight: 700; }
+  .login-card p { margin: 0 0 22px; color: var(--label-2); font-size: 15px; }
+  .field-label { display: block; font-size: 13px; color: var(--label-2); margin: 0 0 6px; }
+  .input, select.input, textarea.input {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--separator);
+    border-radius: 10px;
+    background: var(--bg-cell);
+    color: var(--label);
+    padding: 10px 12px;
+    font-size: 16px;
+    outline: none;
+  }
+  textarea.input { min-height: 92px; resize: vertical; line-height: 1.5; font-size: 14px; }
+  .input::placeholder { color: var(--placeholder); }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .form-stack { display: grid; gap: 14px; }
+  .btn {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 0;
+    background: var(--fill-2);
+    color: var(--label);
+    font-weight: 600;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: var(--fill-3); }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--accent-fill); color: #ffffff; }
+  .btn.primary:hover { filter: brightness(1.05); background: var(--accent-fill); }
+  .btn.danger { color: var(--danger); background: transparent; }
+  .btn.danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+  .btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+  .error-text { color: var(--danger); font-size: 14px; margin: 0; }
+  .hint { color: var(--label-2); font-size: 13px; margin: 6px 0 0; line-height: 1.5; }
+
+  .layout {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 20px 72px;
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .side {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 4px 0 0; color: var(--label-2); font-size: 13px; }
+  .tabs { display: grid; gap: 4px; }
+  .tab-btn {
+    border: 0;
+    background: transparent;
+    color: var(--label);
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    text-align: left;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tab-btn:hover { background: var(--fill-2); }
+  .tab-btn[aria-selected="true"] { background: var(--bg-cell); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+  .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: 0; }
+  .tab-btn[aria-selected="true"] .tab-dot { opacity: 1; }
+  .side-foot { display: grid; gap: 8px; }
+
+  .content { min-width: 0; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .topbar h2 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .who { color: var(--label-2); font-size: 13px; }
+  .panel { display: grid; gap: 18px; }
+  .group { background: var(--bg-cell); border-radius: var(--radius); overflow: hidden; }
+  .group-head { padding: 14px 16px 4px; }
+  .group-head h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .group-head p { margin: 4px 0 0; color: var(--label-2); font-size: 13px; line-height: 1.5; }
+  .group-body { padding: 12px 16px 16px; display: grid; gap: 14px; }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--separator);
+    flex-wrap: wrap;
+  }
+  .row:first-child { border-top: 0; }
+  .row-main { min-width: 180px; flex: 1 1 220px; }
+  .row-title { font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .row-sub { color: var(--label-2); font-size: 13px; margin-top: 2px; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: var(--fill-2); color: var(--label);
+  }
+  .badge.accent { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .badge.warn { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .field-row { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 12px; align-items: center; }
+  .field-row > label { font-size: 14px; color: var(--label); }
+  .field-row .with-hint { display: grid; gap: 4px; }
+  .field-row .hint { margin: 0; }
+  .inline-fields { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .inline-fields .input { width: 120px; }
+  .check-row { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .check-row input { width: 18px; height: 18px; accent-color: var(--accent-fill); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
+    border-radius: 999px; background: var(--fill-2); font-size: 14px; cursor: pointer; user-select: none;
+  }
+  .chip input { width: 16px; height: 16px; accent-color: var(--accent-fill); }
+  .chip:has(input:checked) { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font-weight: 600; }
+  .promo-input-wrap { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; }
+  .promo-input-wrap .input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+  .engine-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .engine-name { width: 110px; font-weight: 600; }
+  .wall-card { border-top: 1px solid var(--separator); padding: 14px 16px; display: grid; gap: 12px; }
+  .wall-card:first-child { border-top: 0; }
+  .wall-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .wall-top .input { flex: 1 1 160px; width: auto; }
+  .wall-top select.input { flex: 0 1 150px; width: auto; }
+  .wall-card textarea.input { min-height: 86px; }
+  .small { font-size: 13px; }
+  .test-result {
+    background: var(--fill-2); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.55;
+  }
+  .test-result strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  .actions-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .actions-bar .status { color: var(--label-2); font-size: 13px; }
+  .empty { padding: 18px 16px; color: var(--label-2); font-size: 14px; }
+
+  dialog.sheet {
+    width: min(420px, calc(100vw - 32px));
+    border: 0;
+    border-radius: 22px;
+    background: var(--bg-cell);
+    color: var(--label);
+    padding: 22px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+  }
+  dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.38); }
+  dialog.sheet h3 { margin: 0 0 6px; font-size: 20px; }
+  dialog.sheet p { margin: 0 0 16px; color: var(--label-2); font-size: 14px; }
+  dialog.sheet .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px);
+    background: rgba(28, 28, 30, 0.94); color: #ffffff;
+    padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+    z-index: 1000; max-width: calc(100vw - 32px); text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 899px) {
+    .layout { grid-template-columns: 1fr; gap: 16px; padding: 16px 16px 64px; }
+    .side { position: static; gap: 12px; }
+    .brand h1 { font-size: 24px; }
+    .tabs { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; gap: 6px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+    .tab-btn { background: var(--bg-cell); white-space: nowrap; padding: 0 14px; }
+    .tab-btn[aria-selected="true"] { background: var(--accent-fill); color: #ffffff; }
+    .side-foot { grid-template-columns: 1fr 1fr; }
+    .topbar h2 { font-size: 24px; }
+    .field-row { grid-template-columns: 1fr; gap: 6px; }
+    .group-body .field-row + .field-row { border-top: 1px solid var(--separator); padding-top: 12px; }
+    .row { padding: 14px; }
+    .row-actions .btn.small { min-height: 44px; }
+    .engine-name { width: auto; flex: 1 1 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loginView" class="center-wrap" hidden>
+  <form class="login-card" id="loginForm" novalidate>
+    <h1>导航管理</h1>
+    <p>使用管理员账号登录以管理账号、搜索引擎、每日一句与壁纸来源。</p>
+    <div class="form-stack">
+      <div>
+        <label class="field-label" for="loginUser">用户名</label>
+        <input class="input" id="loginUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div>
+        <label class="field-label" for="loginPass">密码</label>
+        <input class="input" id="loginPass" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="error-text" id="loginError" hidden></p>
+      <button class="btn primary" id="loginBtn" type="submit">登录管理后台</button>
+      <p class="hint">管理员启用每日轮换密码后，请先到 <a href="/api/nav/passgen" target="_blank" rel="noopener">每日密码生成页</a> 按当前规则生成当天密码（默认无需种子）。忘记密码可在服务器执行 <code>nav_sync.py set-password</code>。</p>
+    </div>
+  </form>
+</div>
+
+<div id="deniedView" class="center-wrap" hidden>
+  <div class="login-card">
+    <h1>需要管理员权限</h1>
+    <p id="deniedText">当前账号不是管理员，无法进入配置后台。</p>
+    <div class="actions-bar">
+      <a class="btn" href="/">返回导航页</a>
+      <button class="btn primary" id="deniedLogout" type="button">退出并换账号</button>
+    </div>
+  </div>
+</div>
+
+<div id="adminView" hidden>
+  <div class="layout">
+    <aside class="side">
+      <div class="brand">
+        <h1>导航管理</h1>
+        <p>十早九木 · guide.szjmhxd.online</p>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="管理模块">
+        <button class="tab-btn" type="button" role="tab" data-tab="accounts" aria-selected="true"><span class="tab-dot"></span>账号管理</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="search" aria-selected="false"><span class="tab-dot"></span>搜索与推广</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="sentence" aria-selected="false"><span class="tab-dot"></span>每日一句</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="daily" aria-selected="false"><span class="tab-dot"></span>每日密码</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="wallpaper" aria-selected="false"><span class="tab-dot"></span>分类壁纸</button>
+      </nav>
+      <div class="side-foot">
+        <a class="btn" href="/" target="_blank" rel="noopener">打开导航页</a>
+        <button class="btn" id="logoutBtn" type="button">退出登录</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="topbar">
+        <h2 id="pageTitle">账号管理</h2>
+        <div class="top-actions">
+          <span class="who" id="whoText"></span>
+        </div>
+      </div>
+
+      <section class="panel" id="tab-accounts" role="tabpanel">
+        <div class="group">
+          <div class="group-head">
+            <h3>创建账号</h3>
+            <p>导航设置按账号同步；推荐由管理员创建账号，不开放公开注册。</p>
+          </div>
+          <div class="group-body">
+            <form id="createUserForm" class="form-stack" novalidate>
+              <div class="field-row">
+                <label for="newUsername">用户名</label>
+                <input class="input" id="newUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="2~32 位中文、字母、数字或 . _ -" required>
+              </div>
+              <div class="field-row">
+                <label for="newPassword">初始密码</label>
+                <input class="input" id="newPassword" type="password" autocomplete="new-password" placeholder="至少 8 位" required>
+              </div>
+              <div class="field-row">
+                <label for="newRole">角色</label>
+                <select class="input" id="newRole">
+                  <option value="user">普通用户</option>
+                  <option value="admin">管理员</option>
+                </select>
+              </div>
+              <div class="actions-bar">
+                <button class="btn primary" type="submit">创建账号</button>
+                <span class="status" id="createUserStatus"></span>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="group">
+          <div class="group-head">
+            <h3>已有账号</h3>
+            <p>停用或删除账号会立即让其登录会话失效；至少保留一名可用管理员。</p>
+          </div>
+          <div id="userList"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="tab-search" role="tabpanel" hidden>
+        <div class="group">
+          <div class="group-head">
+            <h3>搜索引擎与推广参数</h3>
+            <p>推广参数只在这里由管理员配置；导航页只读取并拼接，普通用户无法修改或看到编辑入口。留空则搜索时不附加任何参数。</p>
+          </div>
+          <div class="group-body">
+            <div class="field-row">
+              <label for="defaultEngine">默认搜索引擎</label>
+              <select class="input" id="defaultEngine"></select>
+            </div>
+            <div id="engineList"></div>
+          </div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn primary" id="saveSearchBtn" type="button">保存搜索设置</button>
+          <span class="status" id="searchSaveStatus"></span>
+        </div>
+      </section>
+
+      <section class="panel" id="tab-sentence" role="tabpanel" hidden>
+        <div class="group">
+          <div class="group-head">
+            <h3>每日一句 / 古诗词来源</h3>
+            <p>「国风大语料」来自整理后的 ChinesePoetryLibrary（唐诗+宋词，带 AI 标签与场景映射）；也可以接入 Hitokoto 一言（官方或自部署实例）、今日诗词或自定义 JSON 接口。接口由服务器代为请求，Token 不会发到浏览器。</p>
+          </div>
+          <div class="group-body">
+            <div class="field-row">
+              <label for="sentenceProvider">内容来源</label>
+              <select class="input" id="sentenceProvider">
+                <option value="corpus">国风大语料（ChinesePoetryLibrary 整理）</option>
+                <option value="builtin">内置古诗词库（72 首，离线兜底）</option>
+                <option value="hitokoto">Hitokoto 一言（官方 / 自部署）</option>
+                <option value="jinrishici">今日诗词 API</option>
+                <option value="custom">自定义 JSON API</option>
+              </select>
+            </div>
+            <p class="hint" id="corpusHint" hidden></p>
+            <div class="field-row" id="rowEndpoint">
+              <label for="sentenceEndpoint">接口地址</label>
+              <div class="with-hint">
+                <input class="input" id="sentenceEndpoint" type="url" inputmode="url" placeholder="https://v1.hitokoto.cn/" autocomplete="off" spellcheck="false">
+                <p class="hint" id="endpointHint"></p>
+              </div>
+            </div>
+            <div class="field-row" id="rowCategories">
+              <label>Hitokoto 分类</label>
+              <div class="with-hint">
+                <div class="chips" id="categoryChips"></div>
+                <p class="hint">可多选；返回句子的分类（a–l）同时用于匹配下方「分类壁纸」。不选时默认“诗词”。</p>
+              </div>
+            </div>
+            <div class="field-row" id="rowLength">
+              <label for="sentenceMinLength">句子长度</label>
+              <div class="inline-fields">
+                <input class="input" id="sentenceMinLength" type="number" min="0" max="1000" placeholder="最短 0">
+                <span class="muted">至</span>
+                <input class="input" id="sentenceMaxLength" type="number" min="1" max="1000" placeholder="最长 60">
+                <span class="muted">字</span>
+              </div>
+            </div>
+            <div class="field-row" id="rowToken">
+              <label for="sentenceToken">访问 Token</label>
+              <div class="with-hint">
+                <input class="input" id="sentenceToken" type="password" autocomplete="new-password" placeholder="可选" spellcheck="false">
+                <label class="check-row small" id="clearTokenRow" hidden><input type="checkbox" id="sentenceClearToken"> 清除已保存的 Token</label>
+                <p class="hint" id="tokenHint">今日诗词需要 X-User-Token；自定义接口会以 Authorization: Bearer 发送；留空保持不变。</p>
+              </div>
+            </div>
+            <div class="field-row" id="rowPaths">
+              <label>自定义 JSON 路径</label>
+              <div class="with-hint">
+                <div class="inline-fields">
+                  <input class="input" id="sentenceTextPath" type="text" placeholder="文本 hitokoto" aria-label="文本字段路径">
+                  <input class="input" id="sentenceFromPath" type="text" placeholder="出处 from" aria-label="出处字段路径">
+                  <input class="input" id="sentenceAuthorPath" type="text" placeholder="作者 from_who" aria-label="作者字段路径">
+                  <input class="input" id="sentenceTypePath" type="text" placeholder="分类 type" aria-label="分类字段路径">
+                </div>
+                <p class="hint">支持点号路径，如 data.content；分类字段返回 a–l 时匹配对应壁纸，否则归为“其他”。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn primary" id="saveSentenceBtn" type="button">保存每日一句设置</button>
+          <button class="btn" id="testSentenceBtn" type="button">测试并获取一条</button>
+          <span class="status" id="sentenceStatus"></span>
+        </div>
+        <div class="test-result" id="sentenceTestResult" hidden></div>
+      </section>
+
+      <section class="panel" id="tab-daily" role="tabpanel" hidden>
+        <div class="group">
+          <div class="group-head">
+            <h3>每日密码规则</h3>
+            <p>管理员启用每日轮换密码后，导航页后台登录只接受北京时间当天的密码。默认规则是 <code>{date}</code>，即当天 UTC+8 的 <code>YYYYMMDD</code>（如 20261228）；可以在规则里加入其他变量或固定文字。</p>
+          </div>
+          <div class="group-body">
+            <div class="field-row">
+              <label for="dailyRule">规则模板</label>
+              <div class="with-hint">
+                <input class="input mono" id="dailyRule" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="{date}">
+                <div class="chips" id="dailyVarChips">
+                  <button class="btn small" type="button" data-daily-var="{date}">+ {date}</button>
+                  <button class="btn small" type="button" data-daily-var="{username}">+ {username}</button>
+                  <button class="btn small" type="button" data-daily-var="{yyyy}">+ {yyyy}</button>
+                  <button class="btn small" type="button" data-daily-var="{mm}">+ {mm}</button>
+                  <button class="btn small" type="button" data-daily-var="{dd}">+ {dd}</button>
+                  <button class="btn small" type="button" data-daily-var="{seed}">+ {seed}</button>
+                  <button class="btn small" type="button" data-daily-var="{hash}">+ {hash}</button>
+                  <button class="btn small" type="button" id="dailyRuleReset">恢复默认 {date}</button>
+                </div>
+                <p class="hint" id="dailyRulePreview"></p>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="dailyDays">预生成天数</label>
+              <div class="with-hint">
+                <input class="input" id="dailyDays" type="number" min="1" max="3660" step="1" value="365">
+                <p class="hint">1~3660 天。修改规则或填写种子后保存时，会按此天数重新计算已启用管理员的每日密码日历。</p>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="dailySeed">种子（可选）</label>
+              <div class="with-hint">
+                <input class="input" id="dailySeed" type="password" autocomplete="new-password" spellcheck="false" placeholder="仅规则含 {seed}/{hash} 或要立即轮换时填写">
+                <p class="hint">不会保存到服务器或回显。规则包含 <code>{seed}</code> 或 <code>{hash}</code> 时，更新已启用的日历必须填写至少 8 位种子；默认 <code>{date}</code> 不需要种子。规则会展示在密码生成页，固定秘密请用种子变量，不要直接写进规则。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn primary" id="saveDailyBtn" type="button">保存每日密码规则</button>
+          <a class="btn" href="/api/nav/passgen" target="_blank" rel="noopener">打开密码生成页</a>
+          <span class="status" id="dailyStatus"></span>
+        </div>
+        <div class="group">
+          <div class="group-head">
+            <h3>变量说明与启用方式</h3>
+            <p><code>{date}</code> / <code>{yyyymmdd}</code> = 北京时间当天 YYYYMMDD；<code>{yyyy}</code>、<code>{mm}</code>、<code>{dd}</code> = 年/月/日；<code>{username}</code> = 小写管理员用户名；<code>{seed}</code> = 种子；<code>{hash}</code> = 基于 PBKDF2 的 24 位校验段（依赖种子）。启用或关闭某个管理员的每日轮换仍通过服务器 CLI：<code>set-daily-password --username 管理员</code> / <code>clear-daily-password --username 管理员</code>；修改规则后保存会自动更新已启用的管理员日历。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="tab-wallpaper" role="tabpanel" hidden>
+        <div class="group">
+          <div class="group-head">
+            <h3>分类壁纸</h3>
+            <p>按每日一句/古诗词的分类或标签匹配背景图片：标签匹配优先（多个标签用逗号分隔，命中任意一个即可），其次按分类匹配，再回退「全部分类」。都匹配不到时，导航页会用 Bing 当日壁纸托底；用户自己开启图片轮播或选择 Wallhaven / nekos.best 时，优先使用用户设置。</p>
+          </div>
+          <div id="wallpaperList"></div>
+          <div class="group-body">
+            <div class="actions-bar">
+              <button class="btn" id="addWallpaperBtn" type="button">添加壁纸来源</button>
+            </div>
+          </div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn primary" id="saveWallpaperBtn" type="button">保存壁纸设置</button>
+          <span class="status" id="wallpaperStatus"></span>
+        </div>
+        <div class="group">
+          <div class="group-head">
+            <h3>扩展说明</h3>
+            <p>后台支持「图片链接池」「Bing 每日壁纸」以及按标签匹配；用户在导航页设置里可以自行选择 Wallhaven（可填自己的 API Key）、nekos.best 或自定义壁纸接口，匹配不到图片时统一用 Bing 日图托底。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog class="sheet" id="pwDialog" aria-labelledby="pwDialogTitle">
+  <form method="dialog" id="pwForm">
+    <h3 id="pwDialogTitle">重置密码</h3>
+    <p id="pwDialogText"></p>
+    <label class="field-label" for="pwNew">新密码（至少 8 位）</label>
+    <input class="input" id="pwNew" type="password" autocomplete="new-password" required>
+    <p class="error-text" id="pwError" hidden></p>
+    <div class="actions">
+      <button class="btn" type="button" id="pwCancel">取消</button>
+      <button class="btn primary" type="submit" id="pwSubmit">重置密码</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="confirmDialog" aria-labelledby="confirmTitle">
+  <h3 id="confirmTitle">确认操作</h3>
+  <p id="confirmText"></p>
+  <div class="actions">
+    <button class="btn" type="button" id="confirmCancel">取消</button>
+    <button class="btn danger" type="button" id="confirmOK">删除</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = '/api/nav/admin';
+  var AUTH = '/api/nav';
+  var ENGINES = [
+    { id: 'bing', name: '必应', hint: 'form=…' },
+    { id: 'google', name: 'Google', hint: 'client=…' },
+    { id: 'baidu', name: '百度', hint: 'tn=…' },
+    { id: 'sogou', name: '搜狗', hint: 'sourceid=…' },
+    { id: 'so360', name: '360', hint: 'src=…&ls=…' },
+    { id: 'duckduckgo', name: 'DuckDuckGo', hint: 't=…' }
+  ];
+  var CATS = [
+    ['a', '动画'], ['b', '漫画'], ['c', '游戏'], ['d', '文学 / 故事'], ['e', '原创'], ['f', '网络'],
+    ['g', '其他'], ['h', '影视'], ['i', '诗词'], ['j', '音乐'], ['k', '哲学'], ['l', '抖机灵']
+  ];
+  var state = { user: null, config: null, users: [], tab: 'accounts', pwTarget: null, confirmAction: null };
+  var toastTimer = null;
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function showToast(msg) {
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 3000);
+  }
+  function request(path, options) {
+    options = options || {};
+    var headers = { 'Accept': 'application/json' };
+    var init = { method: options.method || 'GET', headers: headers, credentials: 'include', cache: 'no-store' };
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(options.body);
+    }
+    return fetch(API + path, init).then(function (res) {
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') < 0) return { res: res, data: {} };
+      return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data }; });
+    });
+  }
+  function authRequest(path, options) {
+    options = options || {};
+    var headers = { 'Accept': 'application/json' };
+    var init = { method: options.method || 'GET', headers: headers, credentials: 'include', cache: 'no-store' };
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(options.body);
+    }
+    return fetch(AUTH + path, init).then(function (res) {
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') < 0) return { res: res, data: {} };
+      return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data }; });
+    });
+  }
+  function fmtTime(ms) {
+    if (!ms) return '—';
+    var d = new Date(Number(ms));
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function showView(id) {
+    ['loginView', 'deniedView', 'adminView'].forEach(function (v) { $('#' + v).hidden = v !== id; });
+  }
+
+  /* ---------- 登录 ---------- */
+  function submitLogin(e) {
+    if (e) e.preventDefault();
+    var u = $('#loginUser').value.trim(), p = $('#loginPass').value, err = $('#loginError'), btn = $('#loginBtn');
+    err.hidden = true; err.textContent = '';
+    if (!u || !p) { err.textContent = '请填写用户名和密码'; err.hidden = false; return; }
+    btn.disabled = true; btn.textContent = '登录中…';
+    authRequest('/login', { method: 'POST', body: { username: u, password: p } }).then(function (r) {
+      if (!r.res.ok) {
+        err.textContent = r.res.status === 401 ? '用户名或密码不正确' : r.res.status === 429 ? '尝试次数过多，请稍后再试' : r.data.error === 'account_disabled' ? '该账号已被停用' : '登录失败（' + r.res.status + '）';
+        err.hidden = false;
+        return;
+      }
+      state.user = r.data.user;
+      if (!state.user || !state.user.isAdmin) {
+        $('#deniedText').textContent = '账号 ' + (state.user && state.user.username || '') + ' 不是管理员，无法进入配置后台。';
+        showView('deniedView');
+        return;
+      }
+      $('#loginPass').value = '';
+      enterAdmin();
+    }).catch(function () {
+      err.textContent = '无法连接服务，请稍后再试';
+      err.hidden = false;
+    }).then(function () { btn.disabled = false; btn.textContent = '登录管理后台'; });
+  }
+  function logout() {
+    authRequest('/logout', { method: 'POST', body: {} }).catch(function () {}).then(function () {
+      state.user = null; state.config = null; state.users = [];
+      showView('loginView');
+    });
+  }
+  function enterAdmin() {
+    $('#whoText').textContent = '已登录：' + state.user.username + '（管理员）';
+    showView('adminView');
+    loadData();
+  }
+  function loadData() {
+    Promise.all([request('/config'), request('/users')]).then(function (rs) {
+      var c = rs[0], us = rs[1];
+      if (c.res.status === 401) { showView('loginView'); return; }
+      if (c.res.status === 403) { showView('deniedView'); return; }
+      if (!c.res.ok || !us.res.ok) throw new Error('load failed');
+      state.config = c.data.config;
+      state.corpusCount = Number(c.data.corpusCount) || 0;
+      state.users = us.data.users || [];
+      renderAll();
+    }).catch(function () {
+      showToast('加载后台数据失败，请刷新重试');
+    });
+  }
+
+  /* ---------- Tab ---------- */
+  function switchTab(tab) {
+    state.tab = tab;
+    $$('.tab-btn').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
+    ['accounts', 'search', 'sentence', 'daily', 'wallpaper'].forEach(function (t) { $('#tab-' + t).hidden = t !== tab; });
+    var titles = { accounts: '账号管理', search: '搜索与推广', sentence: '每日一句', daily: '每日密码', wallpaper: '分类壁纸' };
+    $('#pageTitle').textContent = titles[tab] || '导航管理';
+  }
+
+  function renderAll() {
+    $('#whoText').textContent = '已登录：' + state.user.username + '（管理员）';
+    renderUsers();
+    renderSearch();
+    renderSentence();
+    renderDaily();
+    renderWallpapers();
+    switchTab(state.tab);
+  }
+
+  /* ---------- 每日密码规则 ---------- */
+  function cstToday() {
+    var parts;
+    try {
+      parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-');
+    } catch (e) {
+      var d = new Date(Date.now() + 8 * 3600 * 1000);
+      parts = [String(d.getUTCFullYear()), String(d.getUTCMonth() + 1).padStart(2, '0'), String(d.getUTCDate()).padStart(2, '0')];
+    }
+    return parts;
+  }
+  function previewDailyRule() {
+    var rule = ($('#dailyRule') && $('#dailyRule').value) || '{date}';
+    var parts = cstToday();
+    var date = parts.join('');
+    var username = (state.user && state.user.username || 'admin').toLowerCase();
+    var sample = rule.replace(/\{([a-z0-9_]+)\}/g, function (all, name) {
+      if (name === 'date' || name === 'yyyymmdd') return date;
+      if (name === 'yyyy') return parts[0];
+      if (name === 'mm') return parts[1];
+      if (name === 'dd') return parts[2];
+      if (name === 'username') return username;
+      if (name === 'seed') return '「种子」';
+      if (name === 'hash') return 'xxxx-xxxx-xxxx-xxxx-xxxx-xxxx';
+      return all;
+    });
+    var hint = $('#dailyRulePreview');
+    if (!hint) return;
+    var unknown = /[{}]/.test(sample);
+    hint.textContent = (unknown ? '⚠ 规则格式可能有误：' : '今天（UTC+8）示例：') + sample;
+  }
+  function renderDaily() {
+    var dp = (state.config && state.config.dailyPassword) || { rule: '{date}', days: 365 };
+    $('#dailyRule').value = dp.rule || '{date}';
+    $('#dailyDays').value = dp.days || 365;
+    $('#dailySeed').value = '';
+    previewDailyRule();
+  }
+
+  /* ---------- 账号管理 ---------- */
+  function renderUsers() {
+    var host = $('#userList');
+    if (!state.users.length) { host.innerHTML = '<div class="empty">还没有账号。</div>'; return; }
+    host.innerHTML = state.users.map(function (u) {
+      var self = state.user && u.username.toLowerCase() === state.user.username.toLowerCase();
+      var badges = '<span class="badge ' + (u.role === 'admin' ? 'accent' : '') + '">' + (u.role === 'admin' ? '管理员' : '普通用户') + '</span>';
+      if (u.disabled) badges += '<span class="badge warn">已停用</span>';
+      if (u.dailyPassword) badges += '<span class="badge">每日密码</span>';
+      if (self) badges += '<span class="badge">当前账号</span>';
+      var sub = '创建于 ' + fmtTime(u.createdAt) + ' · ' + (u.prefsUpdatedAt ? '上次同步 ' + fmtTime(u.prefsUpdatedAt) : '尚未同步配置') + ' · ' + (u.sessions || 0) + ' 个活跃会话';
+      return '<div class="row" data-uid="' + u.id + '">' +
+        '<div class="row-main"><div class="row-title">' + esc(u.username) + badges + '</div><div class="row-sub">' + esc(sub) + '</div></div>' +
+        '<div class="row-actions">' +
+        '<button class="btn small" type="button" data-action="reset-pw">重置密码</button>' +
+        (self ? '' : '<button class="btn small" type="button" data-action="toggle-role">' + (u.role === 'admin' ? '设为普通用户' : '设为管理员') + '</button>') +
+        (self ? '' : '<button class="btn small" type="button" data-action="toggle-disabled">' + (u.disabled ? '启用' : '停用') + '</button>') +
+        (self ? '' : '<button class="btn small danger" type="button" data-action="delete">删除</button>') +
+        '</div></div>';
+    }).join('');
+  }
+  function findUser(id) { return state.users.find(function (u) { return String(u.id) === String(id); }); }
+  function userErrorMessage(code) {
+    return {
+      user_exists: '用户名已存在', invalid_username: '用户名格式不符合要求', password_too_short: '密码至少 8 位',
+      last_admin: '至少需要保留一名可用管理员', cannot_disable_self: '不能停用当前登录账号', cannot_demote_self: '不能降级当前登录账号',
+      cannot_delete_self: '不能删除当前登录账号', user_not_found: '账号不存在', invalid_role: '角色无效'
+    }[code] || ('操作失败：' + code);
+  }
+  function updateUser(uid, body, successMsg) {
+    return request('/users/' + uid, { method: 'PUT', body: body }).then(function (r) {
+      if (!r.res.ok) { showToast(userErrorMessage(r.data.error)); return false; }
+      state.users = r.data.users || state.users;
+      renderUsers();
+      if (successMsg) showToast(successMsg);
+      return true;
+    });
+  }
+  function submitCreateUser(e) {
+    e.preventDefault();
+    var username = $('#newUsername').value.trim(), password = $('#newPassword').value, role = $('#newRole').value;
+    var status = $('#createUserStatus');
+    status.textContent = '';
+    if (!username) { status.textContent = '请填写用户名'; return; }
+    if (password.length < 8) { status.textContent = '密码至少 8 位'; return; }
+    var btn = $('#createUserForm button[type="submit"]');
+    btn.disabled = true; btn.textContent = '创建中…';
+    request('/users', { method: 'POST', body: { username: username, password: password, role: role } }).then(function (r) {
+      if (!r.res.ok) { status.textContent = userErrorMessage(r.data.error); return; }
+      $('#newUsername').value = ''; $('#newPassword').value = ''; $('#newRole').value = 'user';
+      showToast('已创建账号 ' + username);
+      return request('/users').then(function (r2) {
+        if (r2.res.ok) { state.users = r2.data.users || []; renderUsers(); }
+      });
+    }).catch(function () { status.textContent = '无法连接服务'; }).then(function () {
+      btn.disabled = false; btn.textContent = '创建账号';
+    });
+  }
+  function openPwDialog(u) {
+    state.pwTarget = u;
+    $('#pwDialogText').textContent = '为账号 ' + u.username + ' 设置新的静态密码，重置后该账号的其他登录会话会失效。' + (u.dailyPassword ? '该账号当前启用了每日轮换密码，重置后会关闭每日密码并改用此静态密码登录。' : '');
+    $('#pwNew').value = '';
+    $('#pwError').hidden = true; $('#pwError').textContent = '';
+    var d = $('#pwDialog');
+    if (!d.open) d.showModal();
+    setTimeout(function () { $('#pwNew').focus(); }, 50);
+  }
+  function submitPwDialog(e) {
+    e.preventDefault();
+    var u = state.pwTarget; if (!u) return;
+    var pw = $('#pwNew').value, err = $('#pwError');
+    if (pw.length < 8) { err.textContent = '密码至少 8 位'; err.hidden = false; return; }
+    var btn = $('#pwSubmit'); btn.disabled = true; btn.textContent = '保存中…';
+    updateUser(u.id, { password: pw, revokeSessions: true }, '已重置 ' + u.username + ' 的密码').then(function (ok) {
+      btn.disabled = false; btn.textContent = '重置密码';
+      if (ok) $('#pwDialog').close();
+    });
+  }
+  function askConfirm(title, text, okLabel, fn) {
+    $('#confirmTitle').textContent = title;
+    $('#confirmText').textContent = text;
+    $('#confirmOK').textContent = okLabel || '确定';
+    state.confirmAction = fn;
+    var d = $('#confirmDialog');
+    if (!d.open) d.showModal();
+  }
+
+  /* ---------- 搜索与推广 ---------- */
+  function renderSearch() {
+    var cfg = state.config;
+    var defSel = $('#defaultEngine');
+    defSel.innerHTML = ENGINES.map(function (e) {
+      var enabled = cfg.engines[e.id] && cfg.engines[e.id].enabled;
+      return '<option value="' + e.id + '"' + (cfg.defaultEngine === e.id ? ' selected' : '') + '>' + esc(e.name) + (enabled ? '' : '（已停用）') + '</option>';
+    }).join('');
+    defSel.onchange = function () {
+      cfg.defaultEngine = defSel.value;
+      var ec = cfg.engines[cfg.defaultEngine];
+      if (ec && !ec.enabled) { ec.enabled = true; renderSearch(); }
+    };
+    var host = $('#engineList');
+    host.innerHTML = ENGINES.map(function (e) {
+      var item = cfg.engines[e.id] || { enabled: true, promo: '' };
+      return '<div class="field-row engine-row" data-engine="' + e.id + '">' +
+        '<label class="check-row engine-name"><input type="checkbox" data-role="enabled"' + (item.enabled ? ' checked' : '') + '> ' + esc(e.name) + '</label>' +
+        '<div class="promo-input-wrap"><input class="input" type="text" maxlength="300" data-role="promo" value="' + esc(item.promo || '') + '" placeholder="推广参数（可选），如 ' + esc(e.hint) + '" aria-label="' + esc(e.name) + '推广参数" autocomplete="off" spellcheck="false" autocapitalize="none"></div>' +
+        '</div>';
+    }).join('');
+    $$('#engineList [data-engine]').forEach(function (row) {
+      var id = row.dataset.engine;
+      var cb = row.querySelector('[data-role="enabled"]'), input = row.querySelector('[data-role="promo"]');
+      cb.addEventListener('change', function () {
+        cfg.engines[id].enabled = cb.checked;
+        var enabledIds = ENGINES.filter(function (e) { return cfg.engines[e.id].enabled; }).map(function (e) { return e.id; });
+        if (!enabledIds.length) { cfg.engines[id].enabled = true; cb.checked = true; showToast('至少保留一个启用的搜索引擎'); return; }
+        if (!cfg.engines[cfg.defaultEngine].enabled) { cfg.defaultEngine = enabledIds[0]; }
+        renderSearch();
+      });
+      input.addEventListener('input', function () {
+        cfg.engines[id].promo = input.value.trim().replace(/^[?&]+/, '');
+      });
+    });
+  }
+  function collectConfig() {
+    // 搜索区
+    var cfg = state.config;
+    cfg.defaultEngine = $('#defaultEngine').value || cfg.defaultEngine;
+    $$('#engineList [data-engine]').forEach(function (row) {
+      var id = row.dataset.engine;
+      cfg.engines[id] = {
+        enabled: row.querySelector('[data-role="enabled"]').checked,
+        promo: row.querySelector('[data-role="promo"]').value.trim().replace(/^[?&]+/, '').slice(0, 300)
+      };
+    });
+    // 句子区
+    var s = cfg.sentence;
+    s.provider = $('#sentenceProvider').value;
+    s.endpoint = $('#sentenceEndpoint').value.trim();
+    s.categories = $$('#categoryChips input:checked').map(function (c) { return c.value; });
+    s.minLength = Number($('#sentenceMinLength').value) || 0;
+    s.maxLength = Number($('#sentenceMaxLength').value) || 60;
+    s.textPath = $('#sentenceTextPath').value.trim() || 'hitokoto';
+    s.fromPath = $('#sentenceFromPath').value.trim() || 'from';
+    s.authorPath = $('#sentenceAuthorPath').value.trim() || 'from_who';
+    s.typePath = $('#sentenceTypePath').value.trim() || 'type';
+    var token = $('#sentenceToken').value;
+    if ($('#sentenceClearToken').checked) { s.clearToken = true; s.token = ''; }
+    else if (token) { s.token = token; delete s.clearToken; }
+    else { delete s.token; delete s.clearToken; }
+    // 壁纸区
+    cfg.wallpapers = readWallpapers();
+    // 每日密码规则（仅在每日密码 tab 保存时采用表单值，避免其他 tab 保存时误改）
+    if (state.tab === 'daily') {
+      cfg.dailyPassword = {
+        rule: ($('#dailyRule').value || '{date}').trim().slice(0, 120),
+        days: Math.max(1, Math.min(3660, Number($('#dailyDays').value) || 365))
+      };
+    }
+    return cfg;
+  }
+  function saveConfig(btn, statusEl, okMsg, opts) {
+    var cfg = collectConfig();
+    var oldLabel = btn.textContent;
+    btn.disabled = true; btn.textContent = '保存中…';
+    statusEl.textContent = '';
+    var body = { config: cfg };
+    if (opts && opts.dailySeed) {
+      var seed = $('#dailySeed').value.trim().slice(0, 200);
+      if (seed) body.dailySeed = seed;
+    }
+    return request('/config', { method: 'PUT', body: body }).then(function (r) {
+      if (r.res.status === 401) { showView('loginView'); return false; }
+      if (!r.res.ok) {
+        var code = r.data.error;
+        var msg = code === 'invalid_endpoint' ? '接口地址必须是 http:// 或 https:// 开头的有效地址'
+          : code === 'invalid_daily_rule' ? ('每日密码规则无效：' + (r.data.detail || '请检查变量与花括号'))
+          : code === 'daily_seed_required' ? '新规则包含 {seed} 或 {hash}，请先填写至少 8 位种子以更新已启用的每日密码'
+          : code === 'daily_seed_too_short' ? '种子至少 8 位'
+          : '保存失败（' + r.res.status + '）';
+        statusEl.textContent = msg; showToast(msg); return false;
+      }
+      state.config = r.data.config;
+      if (r.data.corpusCount !== undefined) state.corpusCount = Number(r.data.corpusCount) || 0;
+      renderAll();
+      var doneMsg = okMsg || '设置已保存';
+      if (r.data.dailyRegenerated) doneMsg += '，已重算 ' + r.data.dailyRegenerated + ' 条每日密码哈希';
+      showToast(doneMsg);
+      return true;
+    }).catch(function () {
+      statusEl.textContent = '无法连接服务'; showToast('无法连接服务，请稍后再试'); return false;
+    }).then(function (ok) {
+      btn.disabled = false; btn.textContent = oldLabel;
+      return ok;
+    });
+  }
+
+  /* ---------- 每日一句 ---------- */
+  function updateSentenceVisibility() {
+    var p = $('#sentenceProvider').value;
+    $('#rowEndpoint').hidden = p === 'builtin' || p === 'corpus';
+    $('#rowCategories').hidden = p !== 'hitokoto';
+    $('#rowLength').hidden = p !== 'hitokoto';
+    $('#rowToken').hidden = !(p === 'jinrishici' || p === 'custom');
+    $('#rowPaths').hidden = p !== 'custom';
+    var ph = p === 'hitokoto' ? 'https://v1.hitokoto.cn/ 或自部署实例地址' : p === 'jinrishici' ? 'https://v2.jinrishici.com/sentence' : 'https://example.com/api/daily';
+    $('#sentenceEndpoint').placeholder = ph;
+    $('#endpointHint').textContent = p === 'hitokoto'
+      ? '可填官方 https://v1.hitokoto.cn/（有频率限制，建议缓存）或你自部署的 Hitokoto v1 兼容实例；支持分类与长度筛选。'
+      : p === 'jinrishici' ? '需要 X-User-Token，在下方填写；接口由服务器代理请求，Token 不会暴露给页面。'
+      : p === 'custom' ? '服务器 GET 该地址并解析 JSON；文本/出处/作者/分类字段路径可在下方配置。' : '';
+    var corpusHint = $('#corpusHint');
+    if (corpusHint) {
+      corpusHint.hidden = p !== 'corpus' && p !== 'builtin';
+      if (p === 'corpus') {
+        corpusHint.textContent = state.corpusCount
+          ? '已导入 ' + state.corpusCount + ' 首短诗词，带题材标签与中国画场景配色；无需接口地址，每日一句按日期固定，点「换一句」随机。'
+          : '尚未找到 poetry_corpus.json，请先运行 import_poetry.py 生成并上传到 /opt/nav-sync/。';
+      } else if (p === 'builtin') {
+        corpusHint.textContent = '使用打包在 index.html 里的 72 首精选诗词，完全离线可用。';
+      }
+    }
+    var has = !!state.config.sentence.hasToken;
+    $('#sentenceToken').placeholder = has ? '已配置 Token，留空保持不变' : '可选（如果接口需要鉴权）';
+    $('#clearTokenRow').hidden = !has;
+  }
+  function renderSentence() {
+    var s = state.config.sentence;
+    $('#sentenceProvider').value = s.provider || 'corpus';
+    $('#sentenceEndpoint').value = s.endpoint || '';
+    $('#sentenceMinLength').value = s.minLength == null ? 0 : s.minLength;
+    $('#sentenceMaxLength').value = s.maxLength == null ? 60 : s.maxLength;
+    $('#sentenceTextPath').value = s.textPath || 'hitokoto';
+    $('#sentenceFromPath').value = s.fromPath || 'from';
+    $('#sentenceAuthorPath').value = s.authorPath || 'from_who';
+    $('#sentenceTypePath').value = s.typePath || 'type';
+    $('#sentenceToken').value = '';
+    $('#sentenceClearToken').checked = false;
+    $('#categoryChips').innerHTML = CATS.map(function (c) {
+      var checked = (s.categories || []).indexOf(c[0]) >= 0 ? ' checked' : '';
+      return '<label class="chip"><input type="checkbox" value="' + c[0] + '"' + checked + '> ' + esc(c[1]) + ' <span class="muted">' + c[0] + '</span></label>';
+    }).join('');
+    updateSentenceVisibility();
+    $('#sentenceTestResult').hidden = true;
+  }
+  function testSentence() {
+    var cfg = collectConfig();
+    if (cfg.sentence.provider === 'builtin') {
+      var box = $('#sentenceTestResult');
+      box.hidden = false; box.innerHTML = '当前使用内置古诗词库（72 首），无需请求外部接口。';
+      return;
+    }
+    var btn = $('#testSentenceBtn'), old = btn.textContent;
+    btn.disabled = true; btn.textContent = '请求中…';
+    request('/sentence/test', { method: 'POST', body: { config: cfg } }).then(function (r) {
+      var box = $('#sentenceTestResult');
+      box.hidden = false;
+      if (!r.res.ok || !r.data.ok) {
+        box.innerHTML = '<span class="error-text">测试失败：' + esc(r.data.detail || r.data.error || ('HTTP ' + r.res.status)) + '</span>';
+        return;
+      }
+      var s = r.data.sentence;
+      if (!s) { box.textContent = '接口可用，但没有返回文本。'; return; }
+      box.innerHTML = '<strong>' + esc(s.text) + '</strong>' +
+        '<div class="small muted">' + esc([s.source, s.categoryLabel, s.author, s.from && ('《' + s.from + '》')].filter(Boolean).join(' · ')) + '</div>';
+    }).catch(function () {
+      var box = $('#sentenceTestResult'); box.hidden = false;
+      box.innerHTML = '<span class="error-text">请求失败：无法连接服务</span>';
+    }).then(function () { btn.disabled = false; btn.textContent = old; });
+  }
+
+  /* ---------- 分类壁纸 ---------- */
+  function catOptions(selected) {
+    var opts = '<option value="*"' + (selected === '*' ? ' selected' : '') + '>全部分类（默认）</option>';
+    CATS.forEach(function (c) {
+      opts += '<option value="' + c[0] + '"' + (selected === c[0] ? ' selected' : '') + '>' + esc(c[1]) + '（' + c[0] + '）</option>';
+    });
+    return opts;
+  }
+  function renderWallpapers() {
+    var host = $('#wallpaperList');
+    var list = state.config.wallpapers || [];
+    if (!list.length) {
+      host.innerHTML = '<div class="empty">还没有配置分类壁纸。默认会为每首诗词/每句话生成对应的中国画风格场景。</div>';
+      return;
+    }
+    host.innerHTML = list.map(function (w) {
+      return '<div class="wall-card" data-wid="' + esc(w.id) + '">' +
+        '<div class="wall-top">' +
+        '<label class="check-row small"><input type="checkbox" data-w="enabled"' + (w.enabled ? ' checked' : '') + '> 启用</label>' +
+        '<input class="input" type="text" data-w="name" maxlength="60" value="' + esc(w.name || '') + '" placeholder="壁纸名称" aria-label="壁纸名称">' +
+        '<select class="input" data-w="category" aria-label="匹配分类">' + catOptions(w.category || '*') + '</select>' +
+        '<select class="input" data-w="type" aria-label="壁纸类型">' +
+        '<option value="url"' + (w.type === 'url' ? ' selected' : '') + '>图片链接池</option>' +
+        '<option value="bing"' + (w.type === 'bing' ? ' selected' : '') + '>Bing 每日壁纸</option>' +
+        '</select>' +
+        '<button class="btn small danger" type="button" data-w="delete">删除</button>' +
+        '</div>' +
+        '<div data-w="url-area"' + (w.type === 'bing' ? ' hidden' : '') + '><textarea class="input" data-w="urls" placeholder="每行一个图片 URL，例如 https://…/anime-1.jpg" aria-label="壁纸图片链接">' + esc((w.urls || []).join('\n')) + '</textarea></div>' +
+        '<div class="inline-fields"><input class="input" type="text" data-w="tags" value="' + esc((w.tags || []).join('，')) + '" placeholder="匹配标签（可选，逗号分隔）：山水，明月，思乡" aria-label="匹配标签" style="flex:1 1 260px;width:auto"><span class="muted small">标签命中优先于分类</span></div>' +
+        '<p class="hint" data-w="bing-hint"' + (w.type === 'bing' ? '' : ' hidden') + '>由服务器代理请求 Bing 当日壁纸（1920×1080，缓存 1 小时），无需填写链接。</p>' +
+        '</div>';
+    }).join('');
+    $$('#wallpaperList .wall-card').forEach(function (card) {
+      var wid = card.dataset.wid;
+      var w = state.config.wallpapers.find(function (x) { return x.id === wid; });
+      if (!w) return;
+      card.querySelector('[data-w="enabled"]').addEventListener('change', function (e) { w.enabled = e.target.checked; });
+      card.querySelector('[data-w="name"]').addEventListener('input', function (e) { w.name = e.target.value; });
+      card.querySelector('[data-w="category"]').addEventListener('change', function (e) { w.category = e.target.value; });
+      card.querySelector('[data-w="type"]').addEventListener('change', function (e) {
+        w.type = e.target.value;
+        card.querySelector('[data-w="url-area"]').hidden = w.type === 'bing';
+        card.querySelector('[data-w="bing-hint"]').hidden = w.type !== 'bing';
+      });
+      card.querySelector('[data-w="delete"]').addEventListener('click', function () {
+        state.config.wallpapers = state.config.wallpapers.filter(function (x) { return x.id !== wid; });
+        renderWallpapers();
+        showToast('已移除，点击保存壁纸设置后生效');
+      });
+    });
+  }
+  function readWallpapers() {
+    return $$('#wallpaperList .wall-card').map(function (card) {
+      var old = (state.config.wallpapers || []).find(function (x) { return x.id === card.dataset.wid; }) || {};
+      return {
+        id: card.dataset.wid,
+        name: card.querySelector('[data-w="name"]').value.trim() || '壁纸',
+        category: card.querySelector('[data-w="category"]').value || '*',
+        type: card.querySelector('[data-w="type"]').value === 'bing' ? 'bing' : 'url',
+        enabled: card.querySelector('[data-w="enabled"]').checked,
+        tags: (card.querySelector('[data-w="tags"]').value || '').split(/[,，\n]+/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 12),
+        urls: card.querySelector('[data-w="urls"]').value.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean)
+      };
+    });
+  }
+  function addWallpaper() {
+    state.config.wallpapers = readWallpapers();
+    state.config.wallpapers.push({
+      id: 'wall-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      name: '新壁纸来源', category: '*', tags: [], type: 'url', urls: [], enabled: true
+    });
+    renderWallpapers();
+  }
+
+  /* ---------- 绑定 ---------- */
+  $('#loginForm').addEventListener('submit', submitLogin);
+  $('#logoutBtn').addEventListener('click', logout);
+  $('#deniedLogout').addEventListener('click', logout);
+  $$('.tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.dataset.tab); }); });
+  $('#createUserForm').addEventListener('submit', submitCreateUser);
+  $('#userList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-action]'); if (!btn) return;
+    var row = btn.closest('[data-uid]'); var u = findUser(row.dataset.uid); if (!u) return;
+    var action = btn.dataset.action;
+    if (action === 'reset-pw') openPwDialog(u);
+    else if (action === 'toggle-role') {
+      var next = u.role === 'admin' ? 'user' : 'admin';
+      updateUser(u.id, { role: next }, '已更新角色');
+    } else if (action === 'toggle-disabled') {
+      updateUser(u.id, { disabled: !u.disabled, revokeSessions: !u.disabled }, u.disabled ? '已启用账号' : '已停用账号并注销其会话');
+    } else if (action === 'delete') {
+      askConfirm('删除账号', '删除「' + u.username + '」后，其账号配置与登录会话也会一并删除，且无法恢复。', '删除', function () {
+        request('/users/' + u.id, { method: 'DELETE' }).then(function (r) {
+          if (!r.res.ok) { showToast(userErrorMessage(r.data.error)); return; }
+          state.users = r.data.users || []; renderUsers(); showToast('已删除账号 ' + u.username);
+        }).catch(function () { showToast('无法连接服务'); });
+      });
+    }
+  });
+  $('#pwForm').addEventListener('submit', submitPwDialog);
+  $('#pwCancel').addEventListener('click', function () { $('#pwDialog').close(); });
+  $('#confirmCancel').addEventListener('click', function () { $('#confirmDialog').close(); });
+  $('#confirmOK').addEventListener('click', function () {
+    var fn = state.confirmAction; state.confirmAction = null;
+    $('#confirmDialog').close();
+    if (fn) fn();
+  });
+  $('#sentenceProvider').addEventListener('change', updateSentenceVisibility);
+  $('#saveSearchBtn').addEventListener('click', function () {
+    var status = $('#searchSaveStatus');
+    saveConfig(this, status, '搜索设置已保存');
+  });
+  $('#saveSentenceBtn').addEventListener('click', function () {
+    var status = $('#sentenceStatus');
+    saveConfig(this, status, '每日一句设置已保存').then(function (ok) { if (ok) updateSentenceVisibility(); });
+  });
+  $('#testSentenceBtn').addEventListener('click', testSentence);
+  $('#addWallpaperBtn').addEventListener('click', addWallpaper);
+  $('#saveWallpaperBtn').addEventListener('click', function () {
+    var status = $('#wallpaperStatus');
+    saveConfig(this, status, '壁纸设置已保存');
+  });
+  $('#dailyRule').addEventListener('input', previewDailyRule);
+  $('#dailyVarChips').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-daily-var]'); if (!btn) return;
+    var input = $('#dailyRule');
+    var token = btn.dataset.dailyVar;
+    var start = input.selectionStart == null ? input.value.length : input.selectionStart;
+    var end = input.selectionEnd == null ? input.value.length : input.selectionEnd;
+    input.value = (input.value.slice(0, start) + token + input.value.slice(end)).slice(0, 120);
+    input.focus();
+    input.selectionStart = input.selectionEnd = Math.min(start + token.length, input.value.length);
+    previewDailyRule();
+  });
+  $('#dailyRuleReset').addEventListener('click', function () {
+    $('#dailyRule').value = '{date}';
+    previewDailyRule();
+  });
+  $('#saveDailyBtn').addEventListener('click', function () {
+    var status = $('#dailyStatus');
+    saveConfig(this, status, '每日密码规则已保存', { dailySeed: true }).then(function (ok) {
+      if (ok) { $('#dailySeed').value = ''; previewDailyRule(); }
+    });
+  });
+
+  /* ---------- 启动 ---------- */
+  request('/me').then(function (r) {
+    if (r.res.ok && r.data.user) {
+      state.user = r.data.user;
+      enterAdmin();
+    } else if (r.res.status === 403) {
+      $('#deniedText').textContent = '当前登录账号不是管理员，无法进入配置后台。';
+      showView('deniedView');
+    } else {
+      showView('loginView');
+    }
+  }).catch(function () {
+    showView('loginView');
+    $('#loginError').textContent = '无法连接后台服务，请检查同步服务是否已启动';
+    $('#loginError').hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
