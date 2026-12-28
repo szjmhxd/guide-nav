@@ -12,7 +12,7 @@
 - `nav-sync/`：账号同步、管理后台、诗词大语料、壁纸代理与每日密码服务
   - `nav_sync.py`：Python 3 标准库后端（`/api/nav/*`）
   - `admin.html`：管理员后台（账号、搜索推广、每日一句、每日密码、分类壁纸）
-  - `passgen.html`：每日密码生成页（本机按当前规则生成）
+  - `passgen.html`：每日密码生成器（填写项目、密钥、用户名，隐藏日期按北京时间自动计算；独立私有仓库 `szjmhxd/guide-passgen`）
   - `poetry_corpus.json` / `import_poetry.py`：从 `byj233/ChinesePoetryLibrary` 整理的古诗词语料与导入脚本
   - `install.py`：阿里云 1Panel 服务器安装/升级脚本
   - `README.md`：接口、部署与每日密码规则说明

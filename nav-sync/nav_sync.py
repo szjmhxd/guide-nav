@@ -41,16 +41,20 @@ CORPUS_PATH = Path(os.environ.get("NAV_SYNC_CORPUS") or (Path(__file__).resolve(
 DAILY_ITERATIONS = 10_000
 # 每日密码日历只需防在线撞库与低成本存储，使用较轻的 PBKDF2 轮数，避免改规则时预生成 365 天过慢
 DAILY_HASH_ITERATIONS = 10_000
-DAILY_RULE_DEFAULT = "{date}"
+DAILY_RULE_DEFAULT = "{project}-{hash}"
+DAILY_PROJECT_DEFAULT = "guide"
+DAILY_PROJECT_RE = re.compile(r"^[a-z0-9_.\-\u4e00-\u9fff]{1,64}$")
 DAILY_RULE_VARS = {
-    "date": "北京时间当天 YYYYMMDD（如 20261228）",
+    "project": "小写项目标识（如 guide），用于区分不同项目",
+    "date": "北京时间当天 YYYYMMDD（页面隐藏变量，如 20261228）",
     "yyyymmdd": "{date} 的别名",
     "yyyy": "4 位年份",
     "mm": "2 位月份",
     "dd": "2 位日期",
-    "username": "小写管理员用户名",
-    "seed": "种子（不落库，在密码生成页/CLI 输入）",
-    "hash": "PBKDF2 计算的 24 位短横分组的校验段（依赖种子）",
+    "username": "小写用户名",
+    "key": "密钥（同 {seed}，不落库，在密码生成页/CLI 输入）",
+    "seed": "{key} 的别名",
+    "hash": "PBKDF2 计算的 24 位短横分组校验段（依赖项目、密钥、用户名、隐藏日期与规则）",
 }
 DAILY_RULE_RE = re.compile(r"\{([a-z0-9_]+)\}")
 CST = datetime.timezone(datetime.timedelta(hours=8))
@@ -102,7 +106,7 @@ DEFAULT_CONFIG = {
         "token": "",
     },
     "wallpapers": [],
-    "dailyPassword": {"rule": DAILY_RULE_DEFAULT, "days": 365},
+    "dailyPassword": {"rule": DAILY_RULE_DEFAULT, "days": 365, "project": DAILY_PROJECT_DEFAULT},
 }
 
 
@@ -243,8 +247,16 @@ def crockford_base32(data):
     return "".join(out)
 
 
+def validate_daily_project(project):
+    """项目标识：小写字母、数字、中文、下划线、点、短横线，1~64 位。"""
+    p = str(project or "").strip().lower()
+    if not p or not DAILY_PROJECT_RE.match(p):
+        raise ValueError("项目标识需为 1~64 位字母、数字、中文、下划线、点或短横线")
+    return p
+
+
 def validate_daily_rule(rule):
-    """校验每日密码规则模板：允许变量 {date}/{yyyymmdd}/{yyyy}/{mm}/{dd}/{username}/{seed}/{hash} 与普通文本。"""
+    """校验每日密码规则模板：允许变量 {project}/{date}/{yyyymmdd}/{yyyy}/{mm}/{dd}/{username}/{key}/{seed}/{hash} 与普通文本。"""
     r = str(rule or "").strip()
     if not r:
         raise ValueError("每日密码规则不能为空")
@@ -266,20 +278,21 @@ def daily_rule_vars(rule):
 
 
 def daily_rule_requires_seed(rule):
-    return bool({"seed", "hash"} & daily_rule_vars(rule))
+    return bool({"key", "seed", "hash"} & daily_rule_vars(rule))
 
 
-def derive_daily_hash(seed, username, day, rule):
-    """与 passgen.html 一致：PBKDF2-HMAC-SHA256(seed, nav-sync-daily-v2|小写用户名|YYYY-MM-DD|规则) -> 24 位 Crockford Base32。"""
-    material = f"nav-sync-daily-v2|{username.strip().lower()}|{day}|{rule}".encode("utf-8")
+def derive_daily_hash(seed, username, day, rule, project):
+    """与 passgen.html 一致：PBKDF2-HMAC-SHA256(密钥, nav-sync-daily-v3|项目|小写用户名|YYYY-MM-DD|规则) -> 24 位 Crockford Base32。"""
+    material = f"nav-sync-daily-v3|{project}|{username.strip().lower()}|{day}|{rule}".encode("utf-8")
     dk = hashlib.pbkdf2_hmac("sha256", str(seed or "").encode("utf-8"), material, DAILY_ITERATIONS, dklen=15)
     raw = crockford_base32(dk)
     return "-".join(raw[i:i + 4] for i in range(0, 24, 4))
 
 
-def render_daily_password(rule, username, seed, day):
-    """按管理员配置的规则模板渲染某天密码。默认规则 {date} -> 北京时间 YYYYMMDD。"""
+def render_daily_password(rule, username, seed, day, project):
+    """按管理员配置的规则模板渲染某天密码。默认规则 {project}-{hash}；日期是隐藏变量。"""
     rule = validate_daily_rule(rule)
+    project = validate_daily_project(project)
     try:
         datetime.date.fromisoformat(str(day))
     except ValueError:
@@ -291,6 +304,8 @@ def render_daily_password(rule, username, seed, day):
 
     def _repl(m):
         name = m.group(1)
+        if name == "project":
+            return project
         if name in ("date", "yyyymmdd"):
             return date
         if name == "yyyy":
@@ -301,10 +316,10 @@ def render_daily_password(rule, username, seed, day):
             return dd
         if name == "username":
             return uname
-        if name == "seed":
+        if name in ("key", "seed"):
             return seed_s
         if name == "hash":
-            return derive_daily_hash(seed_s, uname, str(day), rule)
+            return derive_daily_hash(seed_s, uname, str(day), rule, project)
         raise ValueError("不支持的规则变量 {" + name + "}")
 
     pw = DAILY_RULE_RE.sub(_repl, rule)
@@ -319,22 +334,23 @@ def read_daily_seed(required=True):
     env = os.environ.get("NAV_SYNC_DAILY_SEED", "")
     if env:
         if len(env) < 8:
-            raise SystemExit("种子至少 8 位")
+            raise SystemExit("密钥至少 8 位")
         return env
-    s1 = getpass.getpass("设置每日密码种子（至少 8 位，只用于生成日历哈希，不落库）: ")
+    s1 = getpass.getpass("设置每日密码密钥（至少 8 位，只用于生成日历哈希，不落库）: ")
     if len(s1) < 8:
-        raise SystemExit("种子至少 8 位")
-    s2 = getpass.getpass("再次输入种子: ")
+        raise SystemExit("密钥至少 8 位")
+    s2 = getpass.getpass("再次输入密钥: ")
     if s1 != s2:
-        raise SystemExit("两次输入的种子不一致")
+        raise SystemExit("两次输入的密钥不一致")
     return s1
 
 
-def regenerate_daily_calendars(con, rule, seed, usernames, days):
-    """为给定管理员列表重新生成从北京时间今天起 days 天的每日密码哈希（不保存种子/明文）。"""
+def regenerate_daily_calendars(con, rule, seed, usernames, days, project):
+    """为给定管理员列表重新生成从北京时间今天起 days 天的每日密码哈希（不保存密钥/明文）。"""
     rule = validate_daily_rule(rule)
+    project = validate_daily_project(project)
     if daily_rule_requires_seed(rule) and len(str(seed or "")) < 8:
-        raise ValueError("当前规则包含 {seed} 或 {hash}，需要至少 8 位种子")
+        raise ValueError("当前规则包含 {key}/{seed}/{hash}，需要至少 8 位密钥")
     if days < 1 or days > 3660:
         days = 365
     today = datetime.datetime.now(CST).date()
@@ -348,7 +364,7 @@ def regenerate_daily_calendars(con, rule, seed, usernames, days):
         rows = []
         for i in range(days):
             day = (today + datetime.timedelta(days=i)).isoformat()
-            pw = render_daily_password(rule, key_name, seed, day)
+            pw = render_daily_password(rule, key_name, seed, day, project)
             salt, pw_hash, iterations = hash_password(pw, DAILY_HASH_ITERATIONS)
             rows.append((key_name, day, salt, pw_hash, iterations))
         con.executemany(
@@ -504,8 +520,15 @@ def normalize_config(raw, existing=None, strict=False):
         if strict:
             raise
         daily_rule = DAILY_RULE_DEFAULT
+    raw_project = dp_in.get("project", existing_dp.get("project", DAILY_PROJECT_DEFAULT))
+    try:
+        daily_project = validate_daily_project(raw_project)
+    except ValueError:
+        if strict:
+            raise
+        daily_project = DAILY_PROJECT_DEFAULT
     daily_days = _int_range(dp_in.get("days", existing_dp.get("days", 365)), 1, 3660, 365)
-    cfg["dailyPassword"] = {"rule": daily_rule, "days": daily_days}
+    cfg["dailyPassword"] = {"rule": daily_rule, "days": daily_days, "project": daily_project}
     return cfg
 
 
@@ -1067,9 +1090,11 @@ def cmd_set_daily_password(args):
             raise SystemExit("只有管理员账号可以启用每日轮换密码")
         actual_username = row["username"]
         cfg = load_config(con)
-        rule = (cfg.get("dailyPassword") or {}).get("rule") or DAILY_RULE_DEFAULT
+        dp = cfg.get("dailyPassword") or {}
+        rule = dp.get("rule") or DAILY_RULE_DEFAULT
+        project = dp.get("project") or DAILY_PROJECT_DEFAULT
         seed = read_daily_seed(daily_rule_requires_seed(rule))
-        total = regenerate_daily_calendars(con, rule, seed, [actual_username], args.days)
+        total = regenerate_daily_calendars(con, rule, seed, [actual_username], args.days, project)
         con.execute(
             "DELETE FROM sessions WHERE user_id=(SELECT id FROM users WHERE lower(username)=?)",
             (args.username.strip().lower(),),
@@ -1079,11 +1104,11 @@ def cmd_set_daily_password(args):
         con.close()
     today = datetime.datetime.now(CST).date()
     last_day = (today + datetime.timedelta(days=args.days - 1)).isoformat()
-    print(f"已为管理员 {args.username} 生成 {total} 天的每日密码哈希（今天 {today} 至 {last_day}，UTC+8）。当前规则：{rule}")
+    print(f"已为管理员 {args.username} 生成 {total} 天的每日密码哈希（今天 {today} 至 {last_day}，UTC+8）。当前项目：{project}，规则：{rule}")
     if daily_rule_requires_seed(rule):
-        print("服务器只保存哈希，不保存种子；登录请打开 /api/nav/passgen 输入同一种子按当前规则生成当天密码。")
+        print("服务器只保存哈希，不保存密钥；登录请打开 /api/nav/passgen 填入项目、密钥和用户名按当前规则生成当天密码。")
     else:
-        print("当前规则不需要种子；登录请打开 /api/nav/passgen 按当前规则生成当天密码。")
+        print("当前规则不需要密钥；登录请打开 /api/nav/passgen 填入项目、密钥和用户名按当前规则生成当天密码。")
 
 
 def cmd_daily_password(args):
@@ -1097,11 +1122,13 @@ def cmd_daily_password(args):
     con = connect_db(args.db)
     try:
         cfg = load_config(con)
-        rule = (cfg.get("dailyPassword") or {}).get("rule") or DAILY_RULE_DEFAULT
+        dp = cfg.get("dailyPassword") or {}
+        rule = dp.get("rule") or DAILY_RULE_DEFAULT
+        project = dp.get("project") or DAILY_PROJECT_DEFAULT
     finally:
         con.close()
     seed = read_daily_seed(daily_rule_requires_seed(rule))
-    print(f"{args.username.strip().lower()} {day} 的每日密码：{render_daily_password(rule, args.username, seed, day)}")
+    print(f"{args.username.strip().lower()} {day} 的每日密码：{render_daily_password(rule, args.username, seed, day, project)}")
 
 
 def cmd_clear_daily_password(args):
@@ -1469,6 +1496,7 @@ class SyncHandler(BaseHTTPRequestHandler):
             self._send_json(200, {
                 "ok": True,
                 "rule": rule,
+                "project": dp.get("project") or DAILY_PROJECT_DEFAULT,
                 "requiresSeed": daily_rule_requires_seed(rule),
                 "variables": DAILY_RULE_VARS,
             })
@@ -1684,30 +1712,34 @@ class SyncHandler(BaseHTTPRequestHandler):
             return
         daily_seed = str(data.get("dailySeed") or "").strip()[:200]
         if daily_seed and len(daily_seed) < 8:
-            self._send_json(400, {"ok": False, "error": "daily_seed_too_short", "detail": "种子至少 8 位"})
+            self._send_json(400, {"ok": False, "error": "daily_seed_too_short", "detail": "密钥至少 8 位"})
             return
-        old_rule = (existing.get("dailyPassword") or {}).get("rule") or DAILY_RULE_DEFAULT
+        old_dp = existing.get("dailyPassword") or {}
+        old_rule = old_dp.get("rule") or DAILY_RULE_DEFAULT
+        old_project = old_dp.get("project") or DAILY_PROJECT_DEFAULT
         new_rule = cfg["dailyPassword"]["rule"]
+        new_project = cfg["dailyPassword"]["project"]
         rule_changed = old_rule != new_rule
+        project_changed = old_project != new_project
         con = connect_db(self.server.db_path)
         try:
             daily_users = [r["username"] for r in con.execute(
                 "SELECT DISTINCT u.username FROM users u JOIN daily_passwords d "
                 "ON d.username=lower(u.username) WHERE u.role='admin'"
             ).fetchall()]
-            regen_needed = bool(daily_users) and (rule_changed or bool(daily_seed))
+            regen_needed = bool(daily_users) and (rule_changed or project_changed or bool(daily_seed))
             regenerated = 0
             if regen_needed:
                 if daily_rule_requires_seed(new_rule) and not daily_seed:
                     self._send_json(400, {
                         "ok": False,
                         "error": "daily_seed_required",
-                        "detail": "新规则包含 {seed} 或 {hash}，更新已启用的每日密码需要填写种子",
+                        "detail": "新规则包含 {key}/{seed}/{hash}，更新已启用的每日密码需要填写密钥",
                     })
                     return
                 try:
                     regenerated = regenerate_daily_calendars(
-                        con, new_rule, daily_seed, daily_users, cfg["dailyPassword"]["days"]
+                        con, new_rule, daily_seed, daily_users, cfg["dailyPassword"]["days"], new_project
                     )
                 except ValueError as exc:
                     self._send_json(400, {"ok": False, "error": "invalid_daily_rule", "detail": str(exc)[:160]})

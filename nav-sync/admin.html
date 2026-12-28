@@ -286,7 +286,7 @@
       </div>
       <p class="error-text" id="loginError" hidden></p>
       <button class="btn primary" id="loginBtn" type="submit">登录管理后台</button>
-      <p class="hint">管理员启用每日轮换密码后，请先到 <a href="/api/nav/passgen" target="_blank" rel="noopener">每日密码生成页</a> 按当前规则生成当天密码（默认无需种子）。忘记密码可在服务器执行 <code>nav_sync.py set-password</code>。</p>
+      <p class="hint">管理员启用每日轮换密码后，请先到 <a href="/api/nav/passgen" target="_blank" rel="noopener">每日密码生成页</a> 填入项目、密钥和用户名生成当天密码。忘记密码可在服务器执行 <code>nav_sync.py set-password</code>。</p>
     </div>
   </form>
 </div>
@@ -464,22 +464,30 @@
         <div class="group">
           <div class="group-head">
             <h3>每日密码规则</h3>
-            <p>管理员启用每日轮换密码后，导航页后台登录只接受北京时间当天的密码。默认规则是 <code>{date}</code>，即当天 UTC+8 的 <code>YYYYMMDD</code>（如 20261228）；可以在规则里加入其他变量或固定文字。</p>
+            <p>管理员启用每日轮换密码后，导航页后台登录只接受北京时间当天的密码。默认规则是 <code>{project}-{hash}</code>：密码生成页填写项目、密钥和用户名，日期作为隐藏变量自动参与计算；可以在规则里加入其他变量或固定文字。</p>
           </div>
           <div class="group-body">
             <div class="field-row">
+              <label for="dailyProject">项目标识</label>
+              <div class="with-hint">
+                <input class="input mono" id="dailyProject" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="guide">
+                <p class="hint">当前导航项目使用的小写标识（如 <code>guide</code>），会作为 <code>{project}</code> 变量并参与 <code>{hash}</code> 计算；修改后保存会自动重算已启用账号的日历（需要密钥）。</p>
+              </div>
+            </div>
+            <div class="field-row">
               <label for="dailyRule">规则模板</label>
               <div class="with-hint">
-                <input class="input mono" id="dailyRule" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="{date}">
+                <input class="input mono" id="dailyRule" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="{project}-{hash}">
                 <div class="chips" id="dailyVarChips">
-                  <button class="btn small" type="button" data-daily-var="{date}">+ {date}</button>
+                  <button class="btn small" type="button" data-daily-var="{project}">+ {project}</button>
                   <button class="btn small" type="button" data-daily-var="{username}">+ {username}</button>
+                  <button class="btn small" type="button" data-daily-var="{key}">+ {key}</button>
+                  <button class="btn small" type="button" data-daily-var="{hash}">+ {hash}</button>
+                  <button class="btn small" type="button" data-daily-var="{date}">+ {date}</button>
                   <button class="btn small" type="button" data-daily-var="{yyyy}">+ {yyyy}</button>
                   <button class="btn small" type="button" data-daily-var="{mm}">+ {mm}</button>
                   <button class="btn small" type="button" data-daily-var="{dd}">+ {dd}</button>
-                  <button class="btn small" type="button" data-daily-var="{seed}">+ {seed}</button>
-                  <button class="btn small" type="button" data-daily-var="{hash}">+ {hash}</button>
-                  <button class="btn small" type="button" id="dailyRuleReset">恢复默认 {date}</button>
+                  <button class="btn small" type="button" id="dailyRuleReset">恢复默认 {project}-{hash}</button>
                 </div>
                 <p class="hint" id="dailyRulePreview"></p>
               </div>
@@ -488,14 +496,14 @@
               <label for="dailyDays">预生成天数</label>
               <div class="with-hint">
                 <input class="input" id="dailyDays" type="number" min="1" max="3660" step="1" value="365">
-                <p class="hint">1~3660 天。修改规则或填写种子后保存时，会按此天数重新计算已启用管理员的每日密码日历。</p>
+                <p class="hint">1~3660 天。修改项目、规则或填写密钥后保存时，会按此天数重新计算已启用管理员的每日密码日历。</p>
               </div>
             </div>
             <div class="field-row">
-              <label for="dailySeed">种子（可选）</label>
+              <label for="dailySeed">密钥（可选）</label>
               <div class="with-hint">
-                <input class="input" id="dailySeed" type="password" autocomplete="new-password" spellcheck="false" placeholder="仅规则含 {seed}/{hash} 或要立即轮换时填写">
-                <p class="hint">不会保存到服务器或回显。规则包含 <code>{seed}</code> 或 <code>{hash}</code> 时，更新已启用的日历必须填写至少 8 位种子；默认 <code>{date}</code> 不需要种子。规则会展示在密码生成页，固定秘密请用种子变量，不要直接写进规则。</p>
+                <input class="input" id="dailySeed" type="password" autocomplete="new-password" spellcheck="false" placeholder="仅规则含 {key}/{hash} 或要立即轮换时填写">
+                <p class="hint">不会保存到服务器或回显。规则包含 <code>{key}</code>、<code>{seed}</code> 或 <code>{hash}</code> 时，更新已启用的日历必须填写至少 8 位密钥；密码生成页的「密钥」就是此值。规则会展示在生成页，固定秘密不要直接写进规则。</p>
               </div>
             </div>
           </div>
@@ -508,7 +516,7 @@
         <div class="group">
           <div class="group-head">
             <h3>变量说明与启用方式</h3>
-            <p><code>{date}</code> / <code>{yyyymmdd}</code> = 北京时间当天 YYYYMMDD；<code>{yyyy}</code>、<code>{mm}</code>、<code>{dd}</code> = 年/月/日；<code>{username}</code> = 小写管理员用户名；<code>{seed}</code> = 种子；<code>{hash}</code> = 基于 PBKDF2 的 24 位校验段（依赖种子）。启用或关闭某个管理员的每日轮换仍通过服务器 CLI：<code>set-daily-password --username 管理员</code> / <code>clear-daily-password --username 管理员</code>；修改规则后保存会自动更新已启用的管理员日历。</p>
+            <p><code>{project}</code> = 小写项目标识；<code>{key}</code> / <code>{seed}</code> = 密钥（生成页填写，服务端不保存）；<code>{username}</code> = 小写用户名；<code>{date}</code> / <code>{yyyymmdd}</code> = 隐藏的北京时间当天 YYYYMMDD；<code>{yyyy}</code>、<code>{mm}</code>、<code>{dd}</code> = 年/月/日；<code>{hash}</code> = 基于 PBKDF2 的 24 位校验段（依赖项目、密钥、用户名、隐藏日期与规则）。启用或关闭某个管理员的每日轮换仍通过服务器 CLI：<code>set-daily-password --username 管理员</code> / <code>clear-daily-password --username 管理员</code>；修改项目或规则后保存会自动更新已启用的管理员日历。</p>
           </div>
         </div>
       </section>
@@ -721,28 +729,31 @@
     return parts;
   }
   function previewDailyRule() {
-    var rule = ($('#dailyRule') && $('#dailyRule').value) || '{date}';
+    var rule = ($('#dailyRule') && $('#dailyRule').value) || '{project}-{hash}';
     var parts = cstToday();
     var date = parts.join('');
     var username = (state.user && state.user.username || 'admin').toLowerCase();
+    var project = (($('#dailyProject') && $('#dailyProject').value) || 'guide').trim().toLowerCase();
     var sample = rule.replace(/\{([a-z0-9_]+)\}/g, function (all, name) {
+      if (name === 'project') return project;
       if (name === 'date' || name === 'yyyymmdd') return date;
       if (name === 'yyyy') return parts[0];
       if (name === 'mm') return parts[1];
       if (name === 'dd') return parts[2];
       if (name === 'username') return username;
-      if (name === 'seed') return '「种子」';
+      if (name === 'key' || name === 'seed') return '「密钥」';
       if (name === 'hash') return 'xxxx-xxxx-xxxx-xxxx-xxxx-xxxx';
       return all;
     });
     var hint = $('#dailyRulePreview');
     if (!hint) return;
     var unknown = /[{}]/.test(sample);
-    hint.textContent = (unknown ? '⚠ 规则格式可能有误：' : '今天（UTC+8）示例：') + sample;
+    hint.textContent = (unknown ? '⚠ 规则格式可能有误：' : '当天（UTC+8，日期隐藏）示例：') + sample;
   }
   function renderDaily() {
-    var dp = (state.config && state.config.dailyPassword) || { rule: '{date}', days: 365 };
-    $('#dailyRule').value = dp.rule || '{date}';
+    var dp = (state.config && state.config.dailyPassword) || { rule: '{project}-{hash}', days: 365, project: 'guide' };
+    $('#dailyProject').value = dp.project || 'guide';
+    $('#dailyRule').value = dp.rule || '{project}-{hash}';
     $('#dailyDays').value = dp.days || 365;
     $('#dailySeed').value = '';
     previewDailyRule();
@@ -902,7 +913,8 @@
     // 每日密码规则（仅在每日密码 tab 保存时采用表单值，避免其他 tab 保存时误改）
     if (state.tab === 'daily') {
       cfg.dailyPassword = {
-        rule: ($('#dailyRule').value || '{date}').trim().slice(0, 120),
+        project: (($('#dailyProject').value || 'guide').trim().toLowerCase().slice(0, 64)) || 'guide',
+        rule: ($('#dailyRule').value || '{project}-{hash}').trim().slice(0, 120),
         days: Math.max(1, Math.min(3660, Number($('#dailyDays').value) || 365))
       };
     }
@@ -924,8 +936,8 @@
         var code = r.data.error;
         var msg = code === 'invalid_endpoint' ? '接口地址必须是 http:// 或 https:// 开头的有效地址'
           : code === 'invalid_daily_rule' ? ('每日密码规则无效：' + (r.data.detail || '请检查变量与花括号'))
-          : code === 'daily_seed_required' ? '新规则包含 {seed} 或 {hash}，请先填写至少 8 位种子以更新已启用的每日密码'
-          : code === 'daily_seed_too_short' ? '种子至少 8 位'
+          : code === 'daily_seed_required' ? '新规则包含 {key}/{seed}/{hash}，请先填写至少 8 位密钥以更新已启用的每日密码'
+          : code === 'daily_seed_too_short' ? '密钥至少 8 位'
           : '保存失败（' + r.res.status + '）';
         statusEl.textContent = msg; showToast(msg); return false;
       }
@@ -1141,6 +1153,7 @@
     saveConfig(this, status, '壁纸设置已保存');
   });
   $('#dailyRule').addEventListener('input', previewDailyRule);
+  $('#dailyProject').addEventListener('input', previewDailyRule);
   $('#dailyVarChips').addEventListener('click', function (e) {
     var btn = e.target.closest('[data-daily-var]'); if (!btn) return;
     var input = $('#dailyRule');
@@ -1153,7 +1166,7 @@
     previewDailyRule();
   });
   $('#dailyRuleReset').addEventListener('click', function () {
-    $('#dailyRule').value = '{date}';
+    $('#dailyRule').value = '{project}-{hash}';
     previewDailyRule();
   });
   $('#saveDailyBtn').addEventListener('click', function () {

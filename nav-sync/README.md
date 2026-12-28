@@ -31,7 +31,7 @@
 | GET | `/config` | 公开站点配置（见上） |
 | GET | `/sentence` | 抓取一条每日一句/诗词，返回 `{ok, provider, sentence:{text, from, author, type, categoryLabel, source, uuid}}`；`corpus` 额外带 `dynasty` / `scene` / `theme` / `tags`。不带 `nonce` 时 `corpus` 按北京时间当天固定，`?nonce=<随机值>` 随机换一句；上游失败返回 502 `upstream_failed` |
 | GET | `/passgen` | 返回 `passgen.html` 每日密码生成页 |
-| GET | `/passgen/rule` | 返回当前每日密码规则 `{rule, requiresSeed, variables}`，供生成页渲染（不含种子） |
+| GET | `/passgen/rule` | 返回当前每日密码规则 `{rule, project, requiresSeed, variables}`，供生成页渲染（不含密钥） |
 | GET | `/wallpaper/bing` | 服务端代理拉取 Bing 当日壁纸，内存缓存 1 小时，返回 `{url, title, copyright}` |
 | GET | `/wallpaper/wallhaven?q=&cat=&key=` | 服务端代理查询 Wallhaven（`purity=100` SFW，横向 16:9 ≥1920×1080，随机排序），`cat=anime\|general\|all`，`key` 可选；返回 `{ok, url, proxyUrl, source, title, page, resolution}` |
 | GET | `/wallpaper/nekos?category=` | 服务端代理查询 nekos.best v2，分类 `neko\|waifu\|husbando\|kitsune`，免 Key；返回 `{ok, url, proxyUrl, source, title, credit, page}` |
@@ -94,25 +94,26 @@
 
 ### 规则
 
-- **默认规则**：`{date}`，即北京时间（UTC+8）当天的 `YYYYMMDD`，例如 2026-12-28 → `20261228`；每天 0 点自动变成新密码。只影响启用了每日轮换的管理员，普通账号始终用静态密码。
-- 管理员可在后台「每日密码」页修改规则模板并保存；规则支持变量（其他字符按普通文本原样拼入）：
-  - `{date}` / `{yyyymmdd}`：北京时间当天 `YYYYMMDD`
+- **默认规则**：`{project}-{hash}`，项目标识默认 `guide`；密码生成页只需填写**项目、密钥、用户名**，日期作为隐藏变量自动使用北京时间（UTC+8）当天，每天 0 点自动变成新密码。只影响启用了每日轮换的管理员，普通账号始终用静态密码。
+- 管理员可在后台「每日密码」页修改项目标识、规则模板并保存；规则支持变量（其他字符按普通文本原样拼入）：
+  - `{project}`：小写项目标识（后台可配置，默认 `guide`）
+  - `{key}` / `{seed}`：密钥原文（服务端不保存密钥，生成页填写）
+  - `{username}`：小写用户名
+  - `{date}` / `{yyyymmdd}`：隐藏的北京时间当天 `YYYYMMDD`
   - `{yyyy}`、`{mm}`、`{dd}`：年、月、日
-  - `{username}`：小写管理员用户名
-  - `{seed}`：种子原文（种子不保存到服务器，页面需要用户输入）
-  - `{hash}`：基于种子的 24 位校验段——`material = "nav-sync-daily-v2|" + 小写用户名 + "|" + YYYY-MM-DD + "|" + 规则模板`，`dk = PBKDF2-HMAC-SHA256(seed, material, 10000 轮, 输出 15 字节)`，编码为 Crockford Base32（字母表 `0123456789abcdefghjkmnpqrstvwxyz`），每 4 位用 `-` 分组，例如规则 `{hash}`、种子 `test-seed-123456`、用户名 `admin`、日期 `2026-12-28` → `tax9-0nzt-kc6t-kchh-k4a8-c2s5`。
-- 规则会通过 `GET /api/nav/passgen/rule` 展示在密码生成页，**不要把固定秘密直接写进规则**；需要秘密时请使用 `{seed}` 或 `{hash}`。包含 `{seed}` 或 `{hash}` 的规则需要至少 8 位种子，种子只在本机输入，不落库、不回显。
-- 服务端按规则**预生成**未来 N 天（默认 365，最大 3660）每天的随机盐哈希存入 `daily_passwords` 表，不保存种子、不保存明文密码。管理后台保存规则变更（或填写了种子）时，会自动为已启用每日轮换的管理员按配置的 `days` 重算日历；若新规则需要种子而未填写会拒绝保存。启用后该管理员的静态密码失效，只接受当天（北京时间）的每日密码。
-- 注意：默认 `{date}` 规则可被直接猜出，仅适合低风险场景；如需更强安全性，请在后台改成含 `{seed}` / `{hash}` 的规则。测试向量：规则 `{date}`、用户名 `admin`、日期 `2026-12-28` → `20261228`；规则 `{date}-{hash}`、种子 `test-seed-123456`、用户名 `admin`、日期 `2026-12-28` → `20261228-x3cs-4zrh-efh4-r6r7-9cqz-n4bx`。
+  - `{hash}`：24 位校验段——`material = "nav-sync-daily-v3|项目|小写用户名|YYYY-MM-DD|规则模板"`，`dk = PBKDF2-HMAC-SHA256(密钥, material, 10000 轮, 输出 15 字节)`，编码为 Crockford Base32（字母表 `0123456789abcdefghjkmnpqrstvwxyz`），每 4 位用 `-` 分组。
+- 规则与项目标识会通过 `GET /api/nav/passgen/rule` 提供给密码生成页，**不要把固定秘密直接写进规则**；需要秘密时请使用 `{key}` 或 `{hash}`。包含 `{key}`、`{seed}` 或 `{hash}` 的规则需要至少 8 位密钥，密钥只在本机输入，不落库、不回显。
+- 服务端按规则与当前项目标识**预生成**未来 N 天（默认 365，最大 3660）每天的随机盐哈希存入 `daily_passwords` 表，不保存密钥、不保存明文密码。管理后台保存项目、规则变更（或填写了密钥）时，会自动为已启用每日轮换的管理员按配置的 `days` 重算日历；若新规则需要密钥而未填写会拒绝保存。启用后该管理员的静态密码失效，只接受当天（北京时间）的每日密码。
+- 测试向量：项目 `guide`、密钥 `test-seed-123456`、用户名 `admin`、日期 `2026-12-28`，规则 `{project}-{hash}` → `guide-9zyq-82mn-m7v0-mf6s-wp50-1zs4`；规则 `{date}-{hash}` → `20261228-37p4-1dtv-4ty3-tj4g-ya5m-77kg`。
 
 ### 启用方式（服务器 CLI）
 
 ```bash
-# 交互输入种子（仅规则需要 {seed}/{hash} 时提示），为今天起 365 天生成每日密码哈希
+# 交互输入密钥（默认规则需要 {key}/{hash}），为今天起 365 天生成每日密码哈希
 python3 /opt/nav-sync/nav_sync.py set-daily-password --db /var/lib/nav-sync/nav.db --username admin --days 365
 
-# 含 {seed}/{hash} 的规则也可以从环境变量读取种子（注意别留在 shell history）
-NAV_SYNC_DAILY_SEED='你的种子' python3 /opt/nav-sync/nav_sync.py set-daily-password --db /var/lib/nav-sync/nav.db --username admin --days 365
+# 也可以从环境变量读取密钥（注意别留在 shell history）
+NAV_SYNC_DAILY_SEED='你的密钥' python3 /opt/nav-sync/nav_sync.py set-daily-password --db /var/lib/nav-sync/nav.db --username admin --days 365
 
 # 核对某天密码（不写库；规则从数据库读取）
 python3 /opt/nav-sync/nav_sync.py daily-password --db /var/lib/nav-sync/nav.db --username admin --day 2026-12-28
@@ -122,10 +123,10 @@ python3 /opt/nav-sync/nav_sync.py set-password --db /var/lib/nav-sync/nav.db --u
 python3 /opt/nav-sync/nav_sync.py clear-daily-password --db /var/lib/nav-sync/nav.db --username admin
 ```
 
-- 启用后旧会话会被注销；管理后台账号列表会给启用了每日轮换的管理员显示「每日密码」徽标，后台「每日密码」页可编辑规则并实时预览当天示例。
-- 登录前打开 `https://guide.szjmhxd.online/api/nav/passgen`（页面会读取当前规则）：默认 `{date}` 不需要种子，直接显示/复制当天 `YYYYMMDD`；含 `{seed}`/`{hash}` 时输入种子与管理员用户名，页面在本机按规则生成当天密码。页面不会把种子或密码发送到网络；`{hash}` 需要 HTTPS 或 localhost 的 Web Crypto。
-- 种子丢失、日历天数用完或忘记密码：执行 `set-password` 改回静态密码，或重新 `set-daily-password` 生成新日历。
-- 从旧版种子规则升级：旧 v3 已启用的日历仍是旧规则哈希，升级后请重新执行一次 `set-daily-password`（或后台保存规则并填种子）刷新日历。
+- 启用后旧会话会被注销；管理后台账号列表会给启用了每日轮换的管理员显示「每日密码」徽标，后台「每日密码」页可编辑项目、规则并实时预览示例。
+- 登录前打开 `https://guide.szjmhxd.online/api/nav/passgen`（页面会读取当前规则与项目）：只需填写项目、密钥和用户名，日期按北京时间当天自动作为隐藏变量参与计算，页面不显示日期且无需手动选择。页面在本机计算，不发送项目/密钥/用户名；`{hash}` 需要 HTTPS 或 localhost 的 Web Crypto。独立生成页代码也存放在私有仓库 `szjmhxd/guide-passgen`。
+- 密钥丢失、日历天数用完或忘记密码：执行 `set-password` 改回静态密码，或重新 `set-daily-password` 生成新日历。
+- 从旧版规则升级：旧版本预生成的日历仍是旧规则哈希，升级后请重新执行一次 `set-daily-password`（或后台保存项目/规则并填密钥）刷新日历。
 
 ## 在阿里云 1Panel 服务器上安装 / 升级
 

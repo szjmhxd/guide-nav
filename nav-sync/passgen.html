@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>管理员每日密码 · 导航页</title>
+<title>每日密码生成器</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -60,7 +60,7 @@
   .row:last-child { border-bottom: 0; }
   .row-label { flex: 0 0 78px; font-size: 15px; color: var(--label-2); }
   .row-main { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; }
-  input[type="text"], input[type="password"], input[type="date"] {
+  input[type="text"], input[type="password"] {
     width: 100%;
     min-height: 44px;
     border: 0;
@@ -74,7 +74,6 @@
     -webkit-appearance: none;
     appearance: none;
   }
-  input[type="date"] { color-scheme: light dark; }
   input:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -101,7 +100,6 @@
   .btn-secondary { background: var(--field); color: var(--label); }
   .btn-ghost { background: transparent; color: var(--accent-text); padding: 0 10px; min-height: 40px; }
   .btn:disabled { opacity: .55; cursor: default; }
-  .section-title { font-size: 13px; color: var(--label-2); margin: 22px 4px 8px; font-weight: 600; letter-spacing: .02em; }
   .output {
     background: var(--card);
     border-radius: var(--radius);
@@ -149,66 +147,65 @@
 </head>
 <body>
 <main class="wrap">
-  <p class="eyebrow">导航页 · 管理员安全</p>
-  <h1>每日密码</h1>
-  <p class="lead" id="leadText">按管理员配置的密码规则，在本机生成当天的登录密码。数据不会离开这台设备。</p>
+  <p class="eyebrow">每日密码 · 本机生成</p>
+  <h1>每日密码生成器</h1>
+  <p class="lead" id="leadText">填入项目、密钥和用户名，在本机生成当天密码。日期按北京时间自动使用（隐藏变量），数据不会离开这台设备。</p>
 
   <form id="passForm" novalidate>
     <div class="group">
-      <div class="row" id="seedRow" hidden>
-        <label class="row-label" for="seedInput">种子</label>
+      <div class="row">
+        <label class="row-label" for="projectInput">项目</label>
         <div class="row-main">
-          <input id="seedInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="至少 8 位，仅自己记住">
+          <input id="projectInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="例如 guide">
+        </div>
+      </div>
+      <div class="row">
+        <label class="row-label" for="seedInput">密钥</label>
+        <div class="row-main">
+          <input id="seedInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="至少 8 位，仅自己记住">
           <button class="btn btn-ghost" id="toggleSeed" type="button" aria-pressed="false">显示</button>
         </div>
       </div>
       <div class="row">
-        <label class="row-label" for="userInput">管理员</label>
+        <label class="row-label" for="userInput">用户名</label>
         <div class="row-main">
-          <input id="userInput" type="text" value="admin" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
-        </div>
-      </div>
-      <div class="row">
-        <label class="row-label" for="dayInput">日期</label>
-        <div class="row-main">
-          <input id="dayInput" type="date" aria-label="日期">
-          <button class="btn btn-ghost" id="todayBtn" type="button">今天</button>
+          <input id="userInput" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="例如 admin">
         </div>
       </div>
     </div>
     <p class="error" id="formError" role="alert" hidden></p>
-        <div style="margin-top:16px">
+    <div style="margin-top:16px">
       <button class="btn btn-primary" id="genBtn" type="submit">生成当天密码</button>
     </div>
   </form>
 
   <div class="output" id="outputCard" aria-live="polite">
     <p class="output-hint">当天密码</p>
-    <p class="password empty mono" id="passwordOut">正在读取规则…</p>
-    <p class="output-meta" id="outputMeta">日期按北京时间（UTC+8）自动更新</p>
+    <p class="password empty mono" id="passwordOut">填写项目、密钥和用户名后生成</p>
+    <p class="output-meta" id="outputMeta">日期按北京时间（UTC+8）自动使用，每天 0 点自动更新</p>
     <div class="output-actions">
       <button class="btn btn-secondary" id="copyBtn" type="button" disabled>复制密码</button>
-      <button class="btn btn-secondary" id="clearBtn" type="button" hidden>清空种子</button>
+      <button class="btn btn-secondary" id="clearBtn" type="button">清空密钥</button>
     </div>
   </div>
 
   <div class="note" id="ruleNote">
-    <strong>当前规则：</strong><code id="ruleCode">{date}</code>。默认生成北京时间当天的 <code>YYYYMMDD</code>，每天 0 点自动变化；管理员可在后台配置中增加其他变量。
+    <strong>当前规则：</strong><code id="ruleCode">{project}-{hash}</code>。<span id="ruleHint">日期是隐藏变量，按北京时间当天自动参与计算。</span>
   </div>
   <div class="var-list" id="varList" aria-label="可用变量"></div>
 
   <details>
     <summary>规则变量与安全说明</summary>
     <ol>
-      <li>可用变量：<code>{date}</code> / <code>{yyyymmdd}</code>（北京时间 YYYYMMDD）、<code>{yyyy}</code>、<code>{mm}</code>、<code>{dd}</code>、<code>{username}</code>（小写管理员用户名）、<code>{seed}</code>（种子）、<code>{hash}</code>（PBKDF2 校验段）；其余文字原样保留，例如 <code>{date}-{username}</code>。</li>
-      <li><code>{hash}</code> 算法：<code>PBKDF2-HMAC-SHA256(种子, "nav-sync-daily-v2|小写用户名|YYYY-MM-DD|规则", 10000 轮)</code>，取 15 字节编码成 24 位 Crockford Base32，每 4 位用短横线分组。</li>
-      <li>服务端只保存预先生成的每日密码哈希，不保存种子，也不保存明文密码；页面全部在本机计算，种子不会发送到服务器。</li>
-      <li>密码规则会展示在本页，请勿把固定秘密直接写进规则；需要秘密时请使用 <code>{seed}</code> 或 <code>{hash}</code>。修改规则后，管理员配置保存时会自动重算已启用账号的日历。</li>
-      <li>忘记密码或日历天数用完后，在服务器执行 <code>set-password</code> 或重新 <code>set-daily-password</code> 重置。</li>
+      <li>页面只需填写<strong>项目</strong>、<strong>密钥</strong>和<strong>用户名</strong>；日期不显示在页面上，自动使用北京时间（UTC+8）当天，每天 0 点变化。</li>
+      <li>可用变量：<code>{project}</code>（小写项目标识）、<code>{key}</code> / <code>{seed}</code>（密钥）、<code>{username}</code>（小写用户名）、<code>{date}</code> / <code>{yyyymmdd}</code>（隐藏日期 YYYYMMDD）、<code>{yyyy}</code>、<code>{mm}</code>、<code>{dd}</code>、<code>{hash}</code>（校验段）。</li>
+      <li><code>{hash}</code> 算法：<code>PBKDF2-HMAC-SHA256(密钥, "nav-sync-daily-v3|项目|小写用户名|YYYY-MM-DD|规则", 10000 轮)</code>，取 15 字节编码成 24 位 Crockford Base32，每 4 位用短横线分组。</li>
+      <li>服务端只保存预先生成的哈希，不保存密钥，也不保存明文密码；页面全部在本机计算，项目、密钥和用户名不会发送到服务器。</li>
+      <li>密码规则会展示在本页，请勿把固定秘密直接写进规则；需要秘密时请使用 <code>{key}</code> 或 <code>{hash}</code>。管理员修改规则或项目后，后台保存时会自动重算已启用账号的日历。</li>
     </ol>
   </details>
 
-  <p class="foot"><a href="/api/nav/admin">返回管理后台</a></p>
+  <p class="foot"><a href="https://guide.szjmhxd.online/">返回导航页</a> · <a href="https://guide.szjmhxd.online/api/nav/admin">管理后台</a></p>
 </main>
 
 <script>
@@ -216,15 +213,19 @@
   'use strict';
   var ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
   var ITERATIONS = 10000;
+  var DEFAULT_RULE = '{project}-{hash}';
+  var DEFAULT_PROJECT = 'guide';
+  var PROJECT_RE = /^[a-z0-9_.\-\u4e00-\u9fff]{1,64}$/;
+  var REMOTE_RULE_API = 'https://guide.szjmhxd.online/api/nav/passgen/rule';
   var $ = function (id) { return document.getElementById(id); };
-  var seedInput = $('seedInput'), userInput = $('userInput'), dayInput = $('dayInput');
+  var projectInput = $('projectInput'), seedInput = $('seedInput'), userInput = $('userInput');
   var passwordOut = $('passwordOut'), outputMeta = $('outputMeta'), errorEl = $('formError');
-  var copyBtn = $('copyBtn'), genBtn = $('genBtn'), seedRow = $('seedRow'), clearBtn = $('clearBtn');
-  var ruleCode = $('ruleCode'), ruleNote = $('ruleNote'), varList = $('varList'), leadText = $('leadText');
+  var copyBtn = $('copyBtn'), genBtn = $('genBtn'), clearBtn = $('clearBtn');
+  var ruleCode = $('ruleCode'), ruleHint = $('ruleHint'), varList = $('varList'), leadText = $('leadText');
   var lastPassword = '';
-  var dateTouched = false;
-  var rule = '{date}';
-  var requiresSeed = false;
+  var rule = DEFAULT_RULE;
+  var requiresSeed = true;
+  var templateProject = DEFAULT_PROJECT;
 
   function todayCst() {
     try {
@@ -243,14 +244,11 @@
     if (!msg) { errorEl.hidden = true; errorEl.textContent = ''; return; }
     errorEl.textContent = msg; errorEl.hidden = false;
   }
-  function emptyOutputText() {
-    return requiresSeed ? '输入种子后生成' : '点击生成当天密码';
-  }
   function resetOutput(msg) {
     lastPassword = '';
-    passwordOut.textContent = msg || emptyOutputText();
+    passwordOut.textContent = msg || '填写项目、密钥和用户名后生成';
     passwordOut.classList.add('empty');
-    outputMeta.textContent = '日期按北京时间（UTC+8）自动更新';
+    outputMeta.textContent = '日期按北京时间（UTC+8）自动使用，每天 0 点自动更新';
     copyBtn.disabled = true;
   }
   function encodeBase32(bytes) {
@@ -267,9 +265,9 @@
     if (bits > 0) out += ALPHABET[(buffer << (5 - bits)) & 31];
     return out;
   }
-  function deriveHash(seed, username, day) {
+  function deriveHash(seed, username, day, project) {
     var enc = new TextEncoder();
-    var material = 'nav-sync-daily-v2|' + username.trim().toLowerCase() + '|' + day + '|' + rule;
+    var material = 'nav-sync-daily-v3|' + project + '|' + username.trim().toLowerCase() + '|' + day + '|' + rule;
     return crypto.subtle.importKey('raw', enc.encode(seed), 'PBKDF2', false, ['deriveBits']).then(function (key) {
       return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(material), iterations: ITERATIONS, hash: 'SHA-256' }, key, 120);
     }).then(function (bits) {
@@ -277,44 +275,66 @@
       return raw.replace(/(.{4})(?=.)/g, '$1-');
     });
   }
-  function replaceTokens(seed, username, day, hashValue) {
+  function replaceTokens(seed, username, day, hashValue, project) {
     var parts = day.split('-');
     var uname = username.trim().toLowerCase();
     var map = {
+      project: project,
       date: parts.join(''), yyyymmdd: parts.join(''),
       yyyy: parts[0], mm: parts[1], dd: parts[2],
-      username: uname, seed: seed, hash: hashValue || ''
+      username: uname, key: seed, seed: seed, hash: hashValue || ''
     };
     return rule.replace(/\{([a-z0-9_]+)\}/g, function (all, name) {
       return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : all;
     });
   }
-  function generate(seed, username, day) {
-    if (rule.indexOf('{hash}') < 0) return Promise.resolve(replaceTokens(seed, username, day, ''));
+  function generate(seed, username, day, project) {
+    if (rule.indexOf('{hash}') < 0) return Promise.resolve(replaceTokens(seed, username, day, '', project));
     if (!window.crypto || !window.crypto.subtle) {
       return Promise.reject(new Error('no_webcrypto'));
     }
-    return deriveHash(seed, username, day).then(function (h) {
-      return replaceTokens(seed, username, day, h);
+    return deriveHash(seed, username, day, project).then(function (h) {
+      return replaceTokens(seed, username, day, h, project);
+    });
+  }
+  function fetchRule(url) {
+    return fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('bad status');
+      return r.json();
+    }).then(function (d) {
+      if (d && d.ok && d.rule) return d;
+      throw new Error('bad payload');
     });
   }
   function loadRule() {
     if (!window.fetch) return Promise.resolve();
-    return fetch('/api/nav/passgen/rule', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d && d.ok && d.rule) {
-        rule = String(d.rule);
-        requiresSeed = !!d.requiresSeed;
-      }
-    }).catch(function () {});
+    var candidates = ['/api/nav/passgen/rule'];
+    try {
+      if (window.location.origin !== 'https://guide.szjmhxd.online') candidates.push(REMOTE_RULE_API);
+    } catch (e) {}
+    var i = 0;
+    function next() {
+      if (i >= candidates.length) return Promise.resolve();
+      return fetchRule(candidates[i++]).then(function (d) {
+        if (d && d.ok && d.rule) {
+          rule = String(d.rule);
+          requiresSeed = d.requiresSeed !== false;
+          if (d.project) templateProject = String(d.project).toLowerCase();
+        } else {
+          return next();
+        }
+      }).catch(next);
+    }
+    return next();
   }
   function applyRuleUI() {
     ruleCode.textContent = rule;
-    seedRow.hidden = !requiresSeed;
-    clearBtn.hidden = !requiresSeed;
-    leadText.textContent = requiresSeed
-      ? '按管理员配置的密码规则，在本机生成当天的登录密码。该规则需要输入种子，种子不会离开这台设备。'
-      : '按管理员配置的密码规则，在本机生成当天的登录密码。当前规则不需要种子，数据不会离开这台设备。';
-    var names = ['date', 'username', 'seed', 'hash', 'yyyy', 'mm', 'dd'];
+    projectInput.placeholder = '例如 ' + templateProject;
+    ruleHint.textContent = requiresSeed
+      ? '日期是隐藏变量，按北京时间当天自动参与计算；填入项目、密钥和用户名即可生成。'
+      : '日期是隐藏变量，按北京时间当天自动参与计算；当前规则无需密钥也可生成。';
+    leadText.textContent = '填入项目、密钥和用户名，在本机生成当天密码。日期按北京时间自动使用（隐藏变量），数据不会离开这台设备。';
+    var names = ['project', 'username', 'key', 'seed', 'hash', 'date', 'yyyy', 'mm', 'dd'];
     var used = {};
     rule.replace(/\{([a-z0-9_]+)\}/g, function (all, n) { used[n] = true; return all; });
     varList.innerHTML = '';
@@ -325,40 +345,29 @@
       chip.textContent = '{' + n + '}';
       varList.appendChild(chip);
     });
-    var note = ruleNote;
-    note.innerHTML = '';
-    var strong = document.createElement('strong');
-    strong.textContent = '当前规则：';
-    note.appendChild(strong);
-    var code = document.createElement('code');
-    code.textContent = rule;
-    note.appendChild(code);
-    note.appendChild(document.createTextNode(requiresSeed
-      ? '。该规则包含 {seed} 或 {hash}，需要输入种子并在本机计算；每天 0 点（北京时间）自动变化。'
-      : '。默认按北京时间当天 YYYYMMDD 生成，每天 0 点自动变化；管理员可在后台配置中增加其他变量。'));
   }
   function render() {
     setError('');
+    var project = projectInput.value.trim().toLowerCase();
     var seed = seedInput.value;
-    var username = userInput.value.trim();
-    var day = dayInput.value;
-    if (!username) { setError('请填写管理员用户名'); userInput.focus(); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { setError('请选择日期'); return; }
-    if (requiresSeed) {
-      if (!seed) { resetOutput('输入种子后生成'); return; }
-      if (seed.length < 8) { resetOutput('种子至少 8 位'); return; }
-      if (!window.crypto || !window.crypto.subtle) {
-        setError('当前规则需要本地计算（需要 HTTPS 或 localhost）。请通过 https://guide.szjmhxd.online 打开本页。');
-        return;
-      }
+    var username = userInput.value.trim().toLowerCase();
+    var day = todayCst();
+    if (!project) { setError('请填写项目'); resetOutput(); projectInput.focus(); return; }
+    if (!PROJECT_RE.test(project)) { setError('项目标识只能包含字母、数字、中文、下划线、点或短横线，最长 64 位'); resetOutput(); projectInput.focus(); return; }
+    if (!username) { setError('请填写用户名'); resetOutput(); userInput.focus(); return; }
+    if (requiresSeed && !seed) { setError('请填写密钥'); resetOutput(); seedInput.focus(); return; }
+    if (seed && seed.length < 8) { setError('密钥至少 8 位'); resetOutput(); seedInput.focus(); return; }
+    if (requiresSeed && (!window.crypto || !window.crypto.subtle)) {
+      setError('当前规则需要本地计算（需要 HTTPS 或 localhost）。请通过 https://guide.szjmhxd.online 打开本页。');
+      return;
     }
     genBtn.disabled = true;
     genBtn.textContent = '正在生成…';
-    generate(seed, username, day).then(function (pw) {
+    generate(seed, username, day, project).then(function (pw) {
       lastPassword = pw;
       passwordOut.textContent = pw;
       passwordOut.classList.remove('empty');
-      outputMeta.textContent = username.toLowerCase() + ' · ' + day + ' · 规则 ' + rule + ' · 北京时间 ' + nowCstText();
+      outputMeta.textContent = project + ' · ' + username + ' · 规则 ' + rule + ' · 北京时间 ' + nowCstText();
       copyBtn.disabled = false;
       document.documentElement.dataset.generated = '1';
     }).catch(function () {
@@ -368,20 +377,18 @@
       genBtn.textContent = '生成当天密码';
     });
   }
-
   function maybeRender() {
-    if (!requiresSeed || seedInput.value.length >= 8) render();
+    if (projectInput.value.trim() && userInput.value.trim() && (!requiresSeed || seedInput.value.length >= 8)) render();
+    else resetOutput();
   }
-  dayInput.value = todayCst();
   loadRule().then(function () {
     applyRuleUI();
     resetOutput();
-    render();
   });
-  dayInput.addEventListener('change', function () { dateTouched = true; maybeRender(); });
-  userInput.addEventListener('change', function () { if (dayInput.value) maybeRender(); });
+  projectInput.addEventListener('change', maybeRender);
+  userInput.addEventListener('change', maybeRender);
   seedInput.addEventListener('input', function () { if (!seedInput.value) resetOutput(); });
-  seedInput.addEventListener('change', function () { maybeRender(); });
+  seedInput.addEventListener('change', maybeRender);
   seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); render(); } });
 
   $('toggleSeed').addEventListener('click', function () {
@@ -389,11 +396,6 @@
     seedInput.type = showing ? 'password' : 'text';
     this.textContent = showing ? '显示' : '隐藏';
     this.setAttribute('aria-pressed', String(!showing));
-  });
-  $('todayBtn').addEventListener('click', function () {
-    dayInput.value = todayCst();
-    dateTouched = false;
-    maybeRender();
   });
   $('passForm').addEventListener('submit', function (e) { e.preventDefault(); render(); });
   function fallbackCopy(text) {
@@ -416,24 +418,23 @@
       done(fallbackCopy(lastPassword));
     }
   });
-  $('clearBtn').addEventListener('click', function () {
+  clearBtn.addEventListener('click', function () {
     seedInput.value = '';
     resetOutput();
     seedInput.focus();
   });
 
-  // 页面跨过北京时间 0 点后自动切到新的一天并刷新密码
+  // 页面跨过北京时间 0 点后自动切到新的一天并刷新密码（日期不显示在界面）
   var lastDay = todayCst();
   setInterval(function () {
     var today = todayCst();
     if (today !== lastDay) {
       lastDay = today;
-      if (!dateTouched) {
-        dayInput.value = today;
-        maybeRender();
-      }
+      if (projectInput.value.trim() && userInput.value.trim() && (!requiresSeed || seedInput.value.length >= 8)) render();
     }
-    if (lastPassword && dayInput.value === today) outputMeta.textContent = userInput.value.trim().toLowerCase() + ' · ' + today + ' · 规则 ' + rule + ' · 北京时间 ' + nowCstText();
+    if (lastPassword && today === lastDay) {
+      outputMeta.textContent = projectInput.value.trim().toLowerCase() + ' · ' + userInput.value.trim().toLowerCase() + ' · 规则 ' + rule + ' · 北京时间 ' + nowCstText();
+    }
   }, 30000);
 })();
 </script>
