@@ -1,0 +1,230 @@
+# nav-sync：导航页账号、配置同步与管理后台（v3）
+
+给 `guide.szjmhxd.online` 导航页提供登录、跨子域名设置同步和一套管理员后台，同时作为每日一句、诗词大语料、壁纸来源的服务端代理，避免把接口 Token、第三方 API Key 或鉴权暴露在浏览器里。
+
+- 单文件后端：`nav_sync.py`，只用 Python 3 标准库（`http.server` + `sqlite3` + `hashlib.pbkdf2_hmac` + `urllib`）。
+- 管理后台：`admin.html`，单文件、无外部依赖，由 `nav_sync.py` 直接提供（`/api/nav/admin`）。
+- 每日密码生成页：`passgen.html`，纯前端自包含页面（`/api/nav/passgen`），从 `/api/nav/passgen/rule` 读取当前规则；种子不离开浏览器。
+- 诗词语料：`poetry_corpus.json`，由 `import_poetry.py` 从 `byj233/ChinesePoetryLibrary` 整理，5,062 首短诗词，带 AI 题材标签、场景（12 类）与中国画配色映射（1.6 MB）。
+- 数据库：SQLite，默认 `/var/lib/nav-sync/nav.db`，权限 `600`，目录 `700`。
+- 口令：PBKDF2-HMAC-SHA256，210000 轮 + 每用户随机盐；不保存明文。管理员可启用每日轮换密码（见下）。
+- 会话：随机 token 的 SHA-256 存库，30 天有效；`HttpOnly; SameSite=Lax; Path=/api/nav`，HTTPS 下带 `Secure`。
+- 登录限流：同一 IP 5 分钟内最多 10 次失败，超出返回 429；被封禁账号返回 403 `account_disabled`。
+- CORS：只允许 `https://*.szjmhxd.online`（以及本地 `localhost`/`127.0.0.1` 调试），且必须带合法 `Origin` 才能写。
+
+## 角色与配置模型
+
+- **角色**：`user`（普通用户）/ `admin`（管理员）。新库第一次由 `install.py` 创建或 CLI `--admin` 创建的账号为管理员；从 v1 数据库升级时，如果库里还没有管理员，最早创建的账号会自动提升为管理员。
+- **账号状态**：`disabled` 账号无法登录，停用、删除、重置密码都会让该账号已有会话立即失效（重置当前登录账号自身密码除外）。
+- **管理员保护**：不能停用、降级或删除当前登录账号；始终至少保留一名可用管理员；最后一个管理员不能被删除或降级。
+- **公开配置**（`GET /api/nav/config`）：所有访问者可见，供前端渲染。包含启用搜索引擎列表、默认引擎、启用引擎的推广参数、每日一句来源（不含 Token）、壁纸列表与标签（由管理员填写）。
+- **管理员配置**（`/api/nav/admin/config`）：额外返回停用引擎的推广参数、`hasToken`（是否已保存 Token）、`corpusCount`，不返回 Token 明文。保存时 `token` 留空/不传会保留旧值；传 `clearToken: true` 才会清除。
+- **推广参数**：只能由管理员在后台「搜索与推广」里配置，导航页设置里没有编辑入口，普通用户无法修改。因为前端要用它拼接搜索 URL，启用引擎的推广参数会出现在公开配置 JSON 中；停用引擎的推广参数不会对外返回。若需要连浏览器网络面板也完全不可见，只能改为服务端 302 跳转（当前未实现）。
+
+## 接口（前缀 `/api/nav`）
+
+### 公开接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/status` | `{ok, service, hasUsers}`，页面用来判断同步服务是否可用 |
+| GET | `/config` | 公开站点配置（见上） |
+| GET | `/sentence` | 抓取一条每日一句/诗词，返回 `{ok, provider, sentence:{text, from, author, type, categoryLabel, source, uuid}}`；`corpus` 额外带 `dynasty` / `scene` / `theme` / `tags`。不带 `nonce` 时 `corpus` 按北京时间当天固定，`?nonce=<随机值>` 随机换一句；上游失败返回 502 `upstream_failed` |
+| GET | `/passgen` | 返回 `passgen.html` 每日密码生成页 |
+| GET | `/passgen/rule` | 返回当前每日密码规则 `{rule, requiresSeed, variables}`，供生成页渲染（不含种子） |
+| GET | `/wallpaper/bing` | 服务端代理拉取 Bing 当日壁纸，内存缓存 1 小时，返回 `{url, title, copyright}` |
+| GET | `/wallpaper/wallhaven?q=&cat=&key=` | 服务端代理查询 Wallhaven（`purity=100` SFW，横向 16:9 ≥1920×1080，随机排序），`cat=anime\|general\|all`，`key` 可选；返回 `{ok, url, proxyUrl, source, title, page, resolution}` |
+| GET | `/wallpaper/nekos?category=` | 服务端代理查询 nekos.best v2，分类 `neko\|waifu\|husbando\|kitsune`，免 Key；返回 `{ok, url, proxyUrl, source, title, credit, page}` |
+| GET | `/wallpaper/custom?url=&key=` | 服务端代理请求用户自定义壁纸接口（URL 必须公网，禁止本机/内网，防 SSRF；`key` 以 `Authorization: Bearer` 发送），从 `url/data.url/data.0.url/results.0.url/image/img/src` 等字段取图片地址；返回 `{ok, url, proxyUrl, source, title, page}` |
+| GET | `/wallpaper/img?url=&sig=` | 同源图片代理，仅接受上面接口返回的带签名公网图片地址（15MB 上限，只透传 `image/*`），解决部分图源的 CORP/防盗链限制。签名随进程启动随机生成 |
+
+### 账号与同步
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/me` | 未登录 401；已登录返回 `{user:{username, role, isAdmin}, prefs, updatedAt}`，没有云端配置时 `prefs:null` |
+| POST | `/login` | `{username,password}` → 设置 Cookie + 返回 `{user, prefs, updatedAt}`；管理员启用每日轮换后只接受北京时间当天的每日密码 |
+| POST | `/logout` | 删除当前会话并清 Cookie |
+| PUT | `/prefs` | `{prefs:{...}}` → 保存整份用户配置（收藏、布局、轮换背景、引擎偏好、壁纸来源与个人 API Key 等），`updatedAt` 使用服务器时间（毫秒），返回 `{updatedAt}` |
+
+前端以「最近修改为准」合并：`local.updatedAt <= remote.updatedAt` 时载入云端，否则上传本机。每次修改设置后 700ms 防抖上传。
+
+### 管理员接口（除 `GET /admin` 外都需要管理员登录）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/admin` | 返回 `admin.html` 管理后台页面 |
+| GET | `/admin/me` | 当前管理员信息 `{user}` |
+| GET/PUT | `/admin/config` | 读取/保存站点配置 `{config}`（含 `corpusCount`）；校验 URL、分类、长度范围、推广参数（去前导 `?`/`&`，最多 300 字符）、最多 30 个壁纸、每个壁纸最多 20 条 URL、最多 12 个标签、每日密码规则模板；保存规则变更或附带 `dailySeed` 时重算已启用每日密码日历并返回 `dailyRegenerated` |
+| GET | `/admin/users` | 账号列表（含角色、状态、创建时间、会话数、是否已同步配置、是否启用每日密码） |
+| POST | `/admin/users` | `{username, password, role?}` 创建账号（密码至少 8 位） |
+| PUT | `/admin/users/<id>` | 修改 `password` / `role` / `disabled` / `revokeSessions`；重置密码或降级管理员会同时关闭该账号的每日轮换 |
+| DELETE | `/admin/users/<id>` | 删除账号并注销其会话 |
+| POST | `/admin/sentence/test` | 用当前草稿配置 `{config}` 试抓一条每日一句，不落库 |
+
+## 每日一句 / 古诗词来源
+
+在后台「每日一句」中切换，保存后导航页立即生效；接口均由服务器代为请求：
+
+- **国风大语料（默认）**：`poetry_corpus.json`，由 `import_poetry.py` 从 `byj233/ChinesePoetryLibrary` 的唐诗、宋词数据整理而来。数据集本身带有 AI 题材标签（写景、思乡、送别等），脚本过滤掉截断的鉴赏短语（如「孤寂感」「对仗工」）和谚语/偈颂等非诗词体裁，再按关键词 + AI 标签打分归入 12 个中国画场景（山水、江河、翠竹、花木、荷花、明月、冰雪、瀑布、杨柳、烟雨、秋色、春光），映射到中国传统色主题（石青、水墨、竹月、桃花、杏黄、月白、留白、黛蓝、藕荷、山茶、秋香、松花）。每日按日期固定，点「换一句」随机。脚本也支持 `--llm-endpoint` 调用 OpenAI 兼容接口为缺标签条目补标（当前语料没有实际调用 LLM，标签来自数据集自带 AI tags + 规则补充）。
+  - 重新生成语料：`python3 import_poetry.py --input tang.json songci.json --output poetry_corpus.json --per-scene 450`
+  - 可用环境变量 `NAV_SYNC_CORPUS` 指定其他语料文件路径；语料更新后后端按文件 mtime 自动热加载，无需重启。
+- **内置古诗词库**：构建时打包进 `index.html` 的 72 首精选诗词，离线可用，无需后端（后端不可用时前端自动回退到它）。
+- **Hitokoto 一言**：默认 `https://v1.hitokoto.cn/`，也可填写自部署的 Hitokoto v1 兼容实例。支持分类 `a` 动画、`b` 漫画、`c` 游戏、`d` 文学/故事、`e` 原创、`f` 网络、`g` 其他、`h` 影视、`i` 诗词、`j` 音乐、`k` 哲学、`l` 抖机灵，以及最短/最长字数。官方接口有单 IP 约 2 QPS 限制，访问量大时建议自部署并在后端缓存。
+- **今日诗词 API**：`https://v2.jinrishici.com/sentence`（或自定义接口地址），可填 Token（后台以 `X-User-Token` 发送，不回显明文）。
+- **自定义 JSON API**：填写 URL、可选 Token（`Authorization: Bearer`）以及 `textPath` / `fromPath` / `authorPath` / `typePath` 点号路径（如 `data.content`），解析返回内容。
+
+## 壁纸来源与匹配规则
+
+管理员后台「分类壁纸」与导航页设置里的「壁纸来源」共同决定背景，优先级从高到低：
+
+1. **用户自己的图片轮播**：导航页设置「外观 → 图片轮播」，添加了图片就优先于其他来源。
+2. **用户选择的壁纸来源**（导航页设置「每日一句与壁纸来源」）：
+   - `auto` 自动匹配（默认）：先按管理员壁纸的 `tags` 与当前诗词/句子的标签取交集，命中数最多者优先；其次按分类匹配；再回退「全部分类」；管理员壁纸类型为 `bing`、无可用 URL、匹配不到或图片加载失败时，用当天 Bing 壁纸托底；Bing 也不可用时才显示内置中国画场景。
+   - `bing`：直接使用当天 Bing 壁纸，失败显示内置场景。
+   - `wallhaven`：按当前诗词意象（`mountain` → `mountain landscape`、`blossom` → `cherry blossom`、`moon` → `moon night` 等）搜索横向 SFW 壁纸；若句子来自 Hitokoto 的动画/漫画/游戏分类，则限定 `anime` 分类；用户可填自己的 Wallhaven API Key（留空也可匿名请求）。失败或加载失败 → Bing 托底。
+   - `nekos`：调用 nekos.best v2 的 `neko` / `waifu` / `husbando` / `kitsune` 分类（免 Key）；失败 → Bing 托底。
+   - `custom`：请求用户填写的自定义壁纸接口 URL，可选 Bearer Key；失败 → Bing 托底。
+   - `scene`：不加载图片，只用内置中国画配色与山水场景。
+3. 用户填写的 Wallhaven Key / 自定义接口 Key 只保存在自己的账号配置（登录后同步，其他人不可见）或本机 localStorage（未登录）；服务端只在请求壁纸来源时使用，不写日志（日志 query string 统一脱敏为 `?…`），管理后台账号列表也不展示用户配置内容。
+
+后台「分类壁纸」的标签输入框支持中英文逗号或换行分隔；标签匹配优先于分类。
+
+## 管理员每日轮换密码与密码生成页
+
+### 规则
+
+- **默认规则**：`{date}`，即北京时间（UTC+8）当天的 `YYYYMMDD`，例如 2026-12-28 → `20261228`；每天 0 点自动变成新密码。只影响启用了每日轮换的管理员，普通账号始终用静态密码。
+- 管理员可在后台「每日密码」页修改规则模板并保存；规则支持变量（其他字符按普通文本原样拼入）：
+  - `{date}` / `{yyyymmdd}`：北京时间当天 `YYYYMMDD`
+  - `{yyyy}`、`{mm}`、`{dd}`：年、月、日
+  - `{username}`：小写管理员用户名
+  - `{seed}`：种子原文（种子不保存到服务器，页面需要用户输入）
+  - `{hash}`：基于种子的 24 位校验段——`material = "nav-sync-daily-v2|" + 小写用户名 + "|" + YYYY-MM-DD + "|" + 规则模板`，`dk = PBKDF2-HMAC-SHA256(seed, material, 10000 轮, 输出 15 字节)`，编码为 Crockford Base32（字母表 `0123456789abcdefghjkmnpqrstvwxyz`），每 4 位用 `-` 分组，例如规则 `{hash}`、种子 `test-seed-123456`、用户名 `admin`、日期 `2026-12-28` → `tax9-0nzt-kc6t-kchh-k4a8-c2s5`。
+- 规则会通过 `GET /api/nav/passgen/rule` 展示在密码生成页，**不要把固定秘密直接写进规则**；需要秘密时请使用 `{seed}` 或 `{hash}`。包含 `{seed}` 或 `{hash}` 的规则需要至少 8 位种子，种子只在本机输入，不落库、不回显。
+- 服务端按规则**预生成**未来 N 天（默认 365，最大 3660）每天的随机盐哈希存入 `daily_passwords` 表，不保存种子、不保存明文密码。管理后台保存规则变更（或填写了种子）时，会自动为已启用每日轮换的管理员按配置的 `days` 重算日历；若新规则需要种子而未填写会拒绝保存。启用后该管理员的静态密码失效，只接受当天（北京时间）的每日密码。
+- 注意：默认 `{date}` 规则可被直接猜出，仅适合低风险场景；如需更强安全性，请在后台改成含 `{seed}` / `{hash}` 的规则。测试向量：规则 `{date}`、用户名 `admin`、日期 `2026-12-28` → `20261228`；规则 `{date}-{hash}`、种子 `test-seed-123456`、用户名 `admin`、日期 `2026-12-28` → `20261228-x3cs-4zrh-efh4-r6r7-9cqz-n4bx`。
+
+### 启用方式（服务器 CLI）
+
+```bash
+# 交互输入种子（仅规则需要 {seed}/{hash} 时提示），为今天起 365 天生成每日密码哈希
+python3 /opt/nav-sync/nav_sync.py set-daily-password --db /var/lib/nav-sync/nav.db --username admin --days 365
+
+# 含 {seed}/{hash} 的规则也可以从环境变量读取种子（注意别留在 shell history）
+NAV_SYNC_DAILY_SEED='你的种子' python3 /opt/nav-sync/nav_sync.py set-daily-password --db /var/lib/nav-sync/nav.db --username admin --days 365
+
+# 核对某天密码（不写库；规则从数据库读取）
+python3 /opt/nav-sync/nav_sync.py daily-password --db /var/lib/nav-sync/nav.db --username admin --day 2026-12-28
+
+# 关闭每日轮换、改回静态密码（推荐在后台重置密码，或 CLI）
+python3 /opt/nav-sync/nav_sync.py set-password --db /var/lib/nav-sync/nav.db --username admin
+python3 /opt/nav-sync/nav_sync.py clear-daily-password --db /var/lib/nav-sync/nav.db --username admin
+```
+
+- 启用后旧会话会被注销；管理后台账号列表会给启用了每日轮换的管理员显示「每日密码」徽标，后台「每日密码」页可编辑规则并实时预览当天示例。
+- 登录前打开 `https://guide.szjmhxd.online/api/nav/passgen`（页面会读取当前规则）：默认 `{date}` 不需要种子，直接显示/复制当天 `YYYYMMDD`；含 `{seed}`/`{hash}` 时输入种子与管理员用户名，页面在本机按规则生成当天密码。页面不会把种子或密码发送到网络；`{hash}` 需要 HTTPS 或 localhost 的 Web Crypto。
+- 种子丢失、日历天数用完或忘记密码：执行 `set-password` 改回静态密码，或重新 `set-daily-password` 生成新日历。
+- 从旧版种子规则升级：旧 v3 已启用的日历仍是旧规则哈希，升级后请重新执行一次 `set-daily-password`（或后台保存规则并填种子）刷新日历。
+
+## 在阿里云 1Panel 服务器上安装 / 升级
+
+前提：服务器上已有 1Panel 自带的 OpenResty 容器（或本机 nginx/openresty），站点 `guide.szjmhxd.online` 的首页位于 `/opt/1panel/www/sites/guide.szjmhxd.online/index/index.html`。
+
+1. 本地把 `tools/unused-page/nav-sync/` 下的 **`nav_sync.py`、`install.py`、`admin.html`、`passgen.html`、`poetry_corpus.json`** 上传到服务器同一目录（如 `/root/nav-sync/`）；需要重新生成语料时再上传 `import_poetry.py`。
+2. 先看计划（不改动任何文件）：
+   ```bash
+   cd /root/nav-sync
+   python3 install.py --dry-run
+   ```
+3. 正式安装或升级（root 执行）：
+   ```bash
+   python3 install.py --user admin
+   ```
+   脚本会：
+   - 复制 `nav_sync.py`、`admin.html`、`passgen.html`、`poetry_corpus.json`（存在时连同 `import_poetry.py`）到 `/opt/nav-sync/`；
+   - 写入 `/etc/systemd/system/nav-sync.service` 并重启，监听 `127.0.0.1:18960`；
+   - 初始化 `/var/lib/nav-sync/nav.db`（自动建 `daily_passwords` 表）；首次运行交互式设置 `admin` 的密码（至少 8 位），也可提前设 `NAV_SYNC_PASSWORD` 环境变量；已有账号时保留原密码；v1 旧库自动迁移；
+   - 在所有 `server_name` 包含 `guide.szjmhxd.online` 的 OpenResty server 块里注入（或复用已有的）`location ^~ /api/nav/ { proxy_pass http://127.0.0.1:18960; ... }`；
+   - 执行 `nginx -t && nginx -s reload`，失败会自动回滚配置。修改前的配置备份在 `/opt/nav-sync/backups/<时间戳>/`。
+
+   可用参数：`--domain`、`--port`、`--user`、`--conf-dir`、`--install-dir`、`--data-dir`。
+4. **可选：出站代理**。若服务器访问 Wallhaven / Bing 等境外图源慢或超时，可给 `nav-sync.service` 的 `[Service]` 增加 `Environment=NAV_SYNC_PROXY=http://127.0.0.1:7890`（换成实际代理地址），然后 `systemctl daemon-reload && systemctl restart nav-sync`。不设置时直连；某来源失败会自动回退 Bing 或内置场景，不影响导航页使用。nekos.best 与自定义接口也可复用同一代理。
+5. 验证：
+   ```bash
+   curl -s http://127.0.0.1:18960/api/nav/status
+   curl -s https://guide.szjmhxd.online/api/nav/status
+   curl -s https://guide.szjmhxd.online/api/nav/config
+   curl -s https://guide.szjmhxd.online/api/nav/sentence | head -c 300
+   ```
+   `status` 应返回 `{"ok":true,"service":"nav-sync","hasUsers":true}`；`sentence` 默认返回 `provider:"corpus"` 的诗词。
+6. 把新版 `index.html` 上传覆盖 `/opt/1panel/www/sites/guide.szjmhxd.online/index/index.html`。刷新页面，右上角出现「登录」，登录后即开始同步；管理员账号在账户面板里会看到「打开管理后台」。
+7. 管理后台地址：`https://guide.szjmhxd.online/api/nav/admin`（管理员登录）；每日密码生成页：`https://guide.szjmhxd.online/api/nav/passgen`。
+8. 升级到 v3 后，在管理后台「每日一句」确认来源为「国风大语料」并保存（默认已是 corpus）；如需管理员每日轮换密码，按上节 CLI 启用。
+
+> 已部署过同步服务时：只改前端通常只需覆盖 `index.html`；后端升级需要重新上传上述文件并重跑 `install.py`（幂等，不会重复注入 OpenResty 配置，也会保留已有账号、密码和配置）。旧版本没有 `poetry_corpus.json` 时大语料来源不可用，补上传后重跑安装或直接复制到 `/opt/nav-sync/` 即可。
+
+## 账号管理
+
+推荐在管理后台「账号管理」里操作，也可以在服务器用 CLI（适合忘记管理员密码时）：
+
+```bash
+# 查看账号与角色
+python3 /opt/nav-sync/nav_sync.py list-users --db /var/lib/nav-sync/nav.db
+
+# 新增账号（密码读 NAV_SYNC_PASSWORD 或交互输入；--admin 创建为管理员）
+python3 /opt/nav-sync/nav_sync.py add-user --db /var/lib/nav-sync/nav.db --username alice --admin
+
+# 修改密码（同时使该账号所有已登录会话失效；会关闭该账号的每日轮换）
+python3 /opt/nav-sync/nav_sync.py set-password --db /var/lib/nav-sync/nav.db --username admin
+
+# 调整角色（admin / user）
+python3 /opt/nav-sync/nav_sync.py set-role --db /var/lib/nav-sync/nav.db --username alice --role admin
+```
+
+> 当前只支持管理员在后台创建账号（邀请制），没有开放公开注册。
+
+## 本地预览与联调（Windows/Linux 均可）
+
+```bash
+# 1. 创建管理员测试账号
+NAV_SYNC_PASSWORD=testpass123 python nav_sync.py add-user --db nav_test.db --username admin --admin
+
+# 2. 同源启动：同时托管静态页面、passgen 页与 /api/nav 接口
+python nav_sync.py serve --host 127.0.0.1 --port 8765 --db nav_test.db --static-dir ..
+
+# 3. 打开导航页、管理后台与密码生成页
+#    http://127.0.0.1:8765/
+#    http://127.0.0.1:8765/api/nav/admin
+#    http://127.0.0.1:8765/api/nav/passgen
+```
+
+`--static-dir` 仅为本地预览用；生产环境由 OpenResty 托管静态页、只反代 `/api/nav/`。本地需要测试 Wallhaven/Bing 时可设置 `NAV_SYNC_PROXY=http://127.0.0.1:7897` 再启动。
+
+## 日志与排查
+
+```bash
+journalctl -u nav-sync -n 100 --no-pager -f
+systemctl status nav-sync --no-pager
+docker exec <openresty容器名> nginx -t
+```
+
+- 页面提示「未检测到同步服务」：先确认 `/api/nav/status` 能否从公网访问；再确认 OpenResty 的 server 块里已注入 location，并已 reload。
+- 登录接口返回 429：等待 5 分钟，或重启 `nav-sync` 会清空内存中的失败计数（数据库不影响）。
+- 登录返回 `account_disabled`：该账号已被管理员停用，在后台启用即可。
+- 管理员登录 401：确认已用 `/api/nav/passgen` 生成**当天北京时间**的密码；若忘记种子或日历过期，用 `set-password` 或重新 `set-daily-password`。
+- 每日一句返回 502：服务器访问不到所配置的上游接口（如 `v1.hitokoto.cn`），可在后台「每日一句」点「测试并获取一条」查看详情；也可换用自部署实例或改回国风大语料/内置古诗词库。若语料提示不存在，确认 `/opt/nav-sync/poetry_corpus.json` 已上传（或设置 `NAV_SYNC_CORPUS`）。
+- Wallhaven 返回 502/超时：服务器到 `wallhaven.cc` 网络不通，可配置 `NAV_SYNC_PROXY`；导航页会自动回退 Bing 日图。
+- nekos / 自定义壁纸返回 502：nekos.best 要求合法的 User-Agent 且部分网络环境受限，可配置 `NAV_SYNC_PROXY`；图片通过 `/api/nav/wallpaper/img` 同源代理返回，若图片加载失败仍会回退 Bing。
+- Bing 壁纸返回 502：服务器无法访问 `www.bing.com`，前端会自动回退到内置中国画场景，不影响页面使用。
+- Cookie 未保存：确认通过 HTTPS 访问 `guide.szjmhxd.online`，反向代理已传 `X-Forwarded-Proto`（安装脚本已写入）。
+
+## 卸载
+
+1. 从站点配置中删除 `# nav-sync: 导航页账户与配置同步` 注释开头的那段 `location ^~ /api/nav/ { ... }`（或从备份恢复），然后 `nginx -t && nginx -s reload`。
+2. ```bash
+   systemctl disable --now nav-sync
+   rm -f /etc/systemd/system/nav-sync.service
+   systemctl daemon-reload
+   ```
+3. 如不再需要账号数据：`rm -rf /opt/nav-sync /var/lib/nav-sync`。前端页面无需修改，未检测到服务时会自动退回「仅本机」模式并使用内置古诗词背景。
