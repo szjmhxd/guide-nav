@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>管理员每日密码 · 导航页</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f2f2f7;
+    --card: #ffffff;
+    --group: #ffffff;
+    --field: rgba(120, 120, 128, 0.12);
+    --label: #000000;
+    --label-2: rgba(60, 60, 67, 0.73);
+    --separator: rgba(60, 60, 67, 0.2);
+    --accent: #0071ec;
+    --accent-text: #0062ce;
+    --danger: #c62828;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --group: #1c1c1e;
+      --field: rgba(120, 120, 128, 0.24);
+      --label: #ffffff;
+      --label-2: rgba(235, 235, 245, 0.65);
+      --separator: rgba(84, 84, 88, 0.6);
+      --accent: #0a84ff;
+      --accent-text: #4ea5ff;
+      --danger: #ff6b6b;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--label);
+    font: 17px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  .eyebrow { font-size: 13px; color: var(--label-2); letter-spacing: .04em; margin: 0 4px 6px; }
+  h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.01em; margin: 0 4px 8px; font-weight: 700; }
+  .lead { font-size: 15px; color: var(--label-2); margin: 0 4px 20px; }
+  .group {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; border-bottom: 1px solid var(--separator); }
+  .row:last-child { border-bottom: 0; }
+  .row-label { flex: 0 0 78px; font-size: 15px; color: var(--label-2); }
+  .row-main { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; }
+  input[type="text"], input[type="password"], input[type="date"] {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    outline: 0;
+    border-radius: 10px;
+    background: var(--field);
+    color: var(--label);
+    font: inherit;
+    font-size: 16px;
+    padding: 10px 12px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="date"] { color-scheme: light dark; }
+  input:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; letter-spacing: .02em; }
+  .btn {
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary { background: var(--accent); color: #ffffff; width: 100%; }
+  .btn-secondary { background: var(--field); color: var(--label); }
+  .btn-ghost { background: transparent; color: var(--accent-text); padding: 0 10px; min-height: 40px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .section-title { font-size: 13px; color: var(--label-2); margin: 22px 4px 8px; font-weight: 600; letter-spacing: .02em; }
+  .output {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 16px 16px;
+    margin-top: 10px;
+  }
+  .output-hint { font-size: 13px; color: var(--label-2); margin: 0 0 6px; }
+  .password {
+    font-size: 24px;
+    line-height: 1.35;
+    font-weight: 700;
+    word-break: break-all;
+    margin: 0 0 6px;
+    min-height: 34px;
+    color: var(--label);
+  }
+  .password.empty { color: var(--label-2); font-size: 17px; font-weight: 400; }
+  .output-meta { font-size: 13px; color: var(--label-2); margin: 0 0 14px; }
+  .output-actions { display: flex; gap: 10px; }
+  .output-actions .btn { flex: 1; }
+  .error { color: var(--danger); font-size: 14px; margin: 10px 4px 0; }
+  .note { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-top: 16px; color: var(--label-2); font-size: 14px; }
+  .note strong { color: var(--label); font-weight: 600; }
+  .var-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 4px 0; }
+  .var-chip { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1; padding: 5px 8px; border-radius: 999px; background: var(--field); color: var(--label-2); }
+  details { margin-top: 16px; background: var(--card); border-radius: var(--radius); padding: 0 16px; }
+  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-size: 15px; font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; margin-left: auto; color: var(--label-2); font-size: 20px; font-weight: 400; }
+  details[open] summary::after { content: "−"; }
+  details p, details ol { font-size: 14px; color: var(--label-2); margin: 0 0 12px; padding-left: 0; }
+  details ol { padding-left: 20px; }
+  details li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; background: var(--field); padding: 1px 5px; border-radius: 5px; }
+  .foot { text-align: center; margin-top: 20px; font-size: 13px; color: var(--label-2); }
+  .foot a { color: var(--accent-text); text-decoration: none; }
+  @media (max-width: 360px) {
+    .row { flex-wrap: wrap; }
+    .row-label { flex-basis: 100%; }
+    .password { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">导航页 · 管理员安全</p>
+  <h1>每日密码</h1>
+  <p class="lead" id="leadText">按管理员配置的密码规则，在本机生成当天的登录密码。数据不会离开这台设备。</p>
+
+  <form id="passForm" novalidate>
+    <div class="group">
+      <div class="row" id="seedRow" hidden>
+        <label class="row-label" for="seedInput">种子</label>
+        <div class="row-main">
+          <input id="seedInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="至少 8 位，仅自己记住">
+          <button class="btn btn-ghost" id="toggleSeed" type="button" aria-pressed="false">显示</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="row-label" for="userInput">管理员</label>
+        <div class="row-main">
+          <input id="userInput" type="text" value="admin" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+        </div>
+      </div>
+      <div class="row">
+        <label class="row-label" for="dayInput">日期</label>
+        <div class="row-main">
+          <input id="dayInput" type="date" aria-label="日期">
+          <button class="btn btn-ghost" id="todayBtn" type="button">今天</button>
+        </div>
+      </div>
+    </div>
+    <p class="error" id="formError" role="alert" hidden></p>
+        <div style="margin-top:16px">
+      <button class="btn btn-primary" id="genBtn" type="submit">生成当天密码</button>
+    </div>
+  </form>
+
+  <div class="output" id="outputCard" aria-live="polite">
+    <p class="output-hint">当天密码</p>
+    <p class="password empty mono" id="passwordOut">正在读取规则…</p>
+    <p class="output-meta" id="outputMeta">日期按北京时间（UTC+8）自动更新</p>
+    <div class="output-actions">
+      <button class="btn btn-secondary" id="copyBtn" type="button" disabled>复制密码</button>
+      <button class="btn btn-secondary" id="clearBtn" type="button" hidden>清空种子</button>
+    </div>
+  </div>
+
+  <div class="note" id="ruleNote">
+    <strong>当前规则：</strong><code id="ruleCode">{date}</code>。默认生成北京时间当天的 <code>YYYYMMDD</code>，每天 0 点自动变化；管理员可在后台配置中增加其他变量。
+  </div>
+  <div class="var-list" id="varList" aria-label="可用变量"></div>
+
+  <details>
+    <summary>规则变量与安全说明</summary>
+    <ol>
+      <li>可用变量：<code>{date}</code> / <code>{yyyymmdd}</code>（北京时间 YYYYMMDD）、<code>{yyyy}</code>、<code>{mm}</code>、<code>{dd}</code>、<code>{username}</code>（小写管理员用户名）、<code>{seed}</code>（种子）、<code>{hash}</code>（PBKDF2 校验段）；其余文字原样保留，例如 <code>{date}-{username}</code>。</li>
+      <li><code>{hash}</code> 算法：<code>PBKDF2-HMAC-SHA256(种子, "nav-sync-daily-v2|小写用户名|YYYY-MM-DD|规则", 10000 轮)</code>，取 15 字节编码成 24 位 Crockford Base32，每 4 位用短横线分组。</li>
+      <li>服务端只保存预先生成的每日密码哈希，不保存种子，也不保存明文密码；页面全部在本机计算，种子不会发送到服务器。</li>
+      <li>密码规则会展示在本页，请勿把固定秘密直接写进规则；需要秘密时请使用 <code>{seed}</code> 或 <code>{hash}</code>。修改规则后，管理员配置保存时会自动重算已启用账号的日历。</li>
+      <li>忘记密码或日历天数用完后，在服务器执行 <code>set-password</code> 或重新 <code>set-daily-password</code> 重置。</li>
+    </ol>
+  </details>
+
+  <p class="foot"><a href="/api/nav/admin">返回管理后台</a></p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
+  var ITERATIONS = 10000;
+  var $ = function (id) { return document.getElementById(id); };
+  var seedInput = $('seedInput'), userInput = $('userInput'), dayInput = $('dayInput');
+  var passwordOut = $('passwordOut'), outputMeta = $('outputMeta'), errorEl = $('formError');
+  var copyBtn = $('copyBtn'), genBtn = $('genBtn'), seedRow = $('seedRow'), clearBtn = $('clearBtn');
+  var ruleCode = $('ruleCode'), ruleNote = $('ruleNote'), varList = $('varList'), leadText = $('leadText');
+  var lastPassword = '';
+  var dateTouched = false;
+  var rule = '{date}';
+  var requiresSeed = false;
+
+  function todayCst() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      var d = new Date(Date.now() + 8 * 3600 * 1000);
+      return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+    }
+  }
+  function nowCstText() {
+    try {
+      return new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+    } catch (e) { return ''; }
+  }
+  function setError(msg) {
+    if (!msg) { errorEl.hidden = true; errorEl.textContent = ''; return; }
+    errorEl.textContent = msg; errorEl.hidden = false;
+  }
+  function emptyOutputText() {
+    return requiresSeed ? '输入种子后生成' : '点击生成当天密码';
+  }
+  function resetOutput(msg) {
+    lastPassword = '';
+    passwordOut.textContent = msg || emptyOutputText();
+    passwordOut.classList.add('empty');
+    outputMeta.textContent = '日期按北京时间（UTC+8）自动更新';
+    copyBtn.disabled = true;
+  }
+  function encodeBase32(bytes) {
+    var out = '', buffer = 0, bits = 0;
+    for (var i = 0; i < bytes.length; i++) {
+      buffer = (buffer << 8) | bytes[i];
+      bits += 8;
+      while (bits >= 5) {
+        bits -= 5;
+        out += ALPHABET[(buffer >> bits) & 31];
+      }
+      buffer &= (1 << bits) - 1;
+    }
+    if (bits > 0) out += ALPHABET[(buffer << (5 - bits)) & 31];
+    return out;
+  }
+  function deriveHash(seed, username, day) {
+    var enc = new TextEncoder();
+    var material = 'nav-sync-daily-v2|' + username.trim().toLowerCase() + '|' + day + '|' + rule;
+    return crypto.subtle.importKey('raw', enc.encode(seed), 'PBKDF2', false, ['deriveBits']).then(function (key) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(material), iterations: ITERATIONS, hash: 'SHA-256' }, key, 120);
+    }).then(function (bits) {
+      var raw = encodeBase32(new Uint8Array(bits));
+      return raw.replace(/(.{4})(?=.)/g, '$1-');
+    });
+  }
+  function replaceTokens(seed, username, day, hashValue) {
+    var parts = day.split('-');
+    var uname = username.trim().toLowerCase();
+    var map = {
+      date: parts.join(''), yyyymmdd: parts.join(''),
+      yyyy: parts[0], mm: parts[1], dd: parts[2],
+      username: uname, seed: seed, hash: hashValue || ''
+    };
+    return rule.replace(/\{([a-z0-9_]+)\}/g, function (all, name) {
+      return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : all;
+    });
+  }
+  function generate(seed, username, day) {
+    if (rule.indexOf('{hash}') < 0) return Promise.resolve(replaceTokens(seed, username, day, ''));
+    if (!window.crypto || !window.crypto.subtle) {
+      return Promise.reject(new Error('no_webcrypto'));
+    }
+    return deriveHash(seed, username, day).then(function (h) {
+      return replaceTokens(seed, username, day, h);
+    });
+  }
+  function loadRule() {
+    if (!window.fetch) return Promise.resolve();
+    return fetch('/api/nav/passgen/rule', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok && d.rule) {
+        rule = String(d.rule);
+        requiresSeed = !!d.requiresSeed;
+      }
+    }).catch(function () {});
+  }
+  function applyRuleUI() {
+    ruleCode.textContent = rule;
+    seedRow.hidden = !requiresSeed;
+    clearBtn.hidden = !requiresSeed;
+    leadText.textContent = requiresSeed
+      ? '按管理员配置的密码规则，在本机生成当天的登录密码。该规则需要输入种子，种子不会离开这台设备。'
+      : '按管理员配置的密码规则，在本机生成当天的登录密码。当前规则不需要种子，数据不会离开这台设备。';
+    var names = ['date', 'username', 'seed', 'hash', 'yyyy', 'mm', 'dd'];
+    var used = {};
+    rule.replace(/\{([a-z0-9_]+)\}/g, function (all, n) { used[n] = true; return all; });
+    varList.innerHTML = '';
+    names.forEach(function (n) {
+      if (!used[n]) return;
+      var chip = document.createElement('span');
+      chip.className = 'var-chip';
+      chip.textContent = '{' + n + '}';
+      varList.appendChild(chip);
+    });
+    var note = ruleNote;
+    note.innerHTML = '';
+    var strong = document.createElement('strong');
+    strong.textContent = '当前规则：';
+    note.appendChild(strong);
+    var code = document.createElement('code');
+    code.textContent = rule;
+    note.appendChild(code);
+    note.appendChild(document.createTextNode(requiresSeed
+      ? '。该规则包含 {seed} 或 {hash}，需要输入种子并在本机计算；每天 0 点（北京时间）自动变化。'
+      : '。默认按北京时间当天 YYYYMMDD 生成，每天 0 点自动变化；管理员可在后台配置中增加其他变量。'));
+  }
+  function render() {
+    setError('');
+    var seed = seedInput.value;
+    var username = userInput.value.trim();
+    var day = dayInput.value;
+    if (!username) { setError('请填写管理员用户名'); userInput.focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { setError('请选择日期'); return; }
+    if (requiresSeed) {
+      if (!seed) { resetOutput('输入种子后生成'); return; }
+      if (seed.length < 8) { resetOutput('种子至少 8 位'); return; }
+      if (!window.crypto || !window.crypto.subtle) {
+        setError('当前规则需要本地计算（需要 HTTPS 或 localhost）。请通过 https://guide.szjmhxd.online 打开本页。');
+        return;
+      }
+    }
+    genBtn.disabled = true;
+    genBtn.textContent = '正在生成…';
+    generate(seed, username, day).then(function (pw) {
+      lastPassword = pw;
+      passwordOut.textContent = pw;
+      passwordOut.classList.remove('empty');
+      outputMeta.textContent = username.toLowerCase() + ' · ' + day + ' · 规则 ' + rule + ' · 北京时间 ' + nowCstText();
+      copyBtn.disabled = false;
+      document.documentElement.dataset.generated = '1';
+    }).catch(function () {
+      setError('生成失败，请检查浏览器是否支持 Web Crypto。');
+    }).then(function () {
+      genBtn.disabled = false;
+      genBtn.textContent = '生成当天密码';
+    });
+  }
+
+  function maybeRender() {
+    if (!requiresSeed || seedInput.value.length >= 8) render();
+  }
+  dayInput.value = todayCst();
+  loadRule().then(function () {
+    applyRuleUI();
+    resetOutput();
+    render();
+  });
+  dayInput.addEventListener('change', function () { dateTouched = true; maybeRender(); });
+  userInput.addEventListener('change', function () { if (dayInput.value) maybeRender(); });
+  seedInput.addEventListener('input', function () { if (!seedInput.value) resetOutput(); });
+  seedInput.addEventListener('change', function () { maybeRender(); });
+  seedInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); render(); } });
+
+  $('toggleSeed').addEventListener('click', function () {
+    var showing = seedInput.type === 'text';
+    seedInput.type = showing ? 'password' : 'text';
+    this.textContent = showing ? '显示' : '隐藏';
+    this.setAttribute('aria-pressed', String(!showing));
+  });
+  $('todayBtn').addEventListener('click', function () {
+    dayInput.value = todayCst();
+    dateTouched = false;
+    maybeRender();
+  });
+  $('passForm').addEventListener('submit', function (e) { e.preventDefault(); render(); });
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch (e) { return false; }
+  }
+  copyBtn.addEventListener('click', function () {
+    if (!lastPassword) return;
+    var done = function (ok) {
+      copyBtn.textContent = ok ? '已复制' : '复制失败，请手动选择';
+      setTimeout(function () { copyBtn.textContent = '复制密码'; }, 1800);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(lastPassword).then(function () { done(true); }).catch(function () { done(fallbackCopy(lastPassword)); });
+    } else {
+      done(fallbackCopy(lastPassword));
+    }
+  });
+  $('clearBtn').addEventListener('click', function () {
+    seedInput.value = '';
+    resetOutput();
+    seedInput.focus();
+  });
+
+  // 页面跨过北京时间 0 点后自动切到新的一天并刷新密码
+  var lastDay = todayCst();
+  setInterval(function () {
+    var today = todayCst();
+    if (today !== lastDay) {
+      lastDay = today;
+      if (!dateTouched) {
+        dayInput.value = today;
+        maybeRender();
+      }
+    }
+    if (lastPassword && dayInput.value === today) outputMeta.textContent = userInput.value.trim().toLowerCase() + ' · ' + today + ' · 规则 ' + rule + ' · 北京时间 ' + nowCstText();
+  }, 30000);
+})();
+</script>
+</body>
+</html>
