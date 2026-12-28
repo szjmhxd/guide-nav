@@ -106,6 +106,18 @@
 
 独立密码服务 `szjmhxd/guide-passgen` 的 `pass-manager`（`/api/pass/`）可按服务保存规则与密钥，并通过 HTTP 适配器调用此接口改密；详见该仓库 `README.md`。
 
+推荐用 systemd drop-in 配置 Token（重跑 `install.py` 覆盖主 unit 文件也不会丢失）：
+
+```bash
+mkdir -p /etc/systemd/system/nav-sync.service.d
+cat > /etc/systemd/system/nav-sync.service.d/manage-token.conf <<'EOF'
+[Service]
+Environment=NAV_SYNC_MANAGE_TOKEN=请换成随机长串
+EOF
+chmod 600 /etc/systemd/system/nav-sync.service.d/manage-token.conf
+systemctl daemon-reload && systemctl restart nav-sync
+```
+
 ## GitHub 登录与密码找回
 
 - 管理员在后台「GitHub 登录」页填写 GitHub OAuth App 的 Client ID、Client Secret 和回调地址（默认 `https://guide.szjmhxd.online/api/nav/auth/github/callback`），启用后导航页与管理员登录页会显示「使用 GitHub 登录」。
