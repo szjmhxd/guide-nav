@@ -18,12 +18,14 @@ function dataUri(file) {
 }
 
 const BUS_EMOJI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E";
+const KEY_EMOJI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%94%90%3C/text%3E%3C/svg%3E";
 
 const UMAMI_SCRIPT = 'https://umami.szjmhxd.online/script.js';
 const UMAMI_WEBSITE_ID = 'd57a288f-c840-4c32-a6a4-9b4f0ba65623'; // Umami「guide_导航页」
 
 const NAV = [
   { name: '博客', desc: 'blog.szjmhxd.online', url: 'https://blog.szjmhxd.online/', icon: 'blog.png' },
+  { name: '每日密码', desc: 'guide.szjmhxd.online · 管理员每日密码生成器', url: 'https://guide.szjmhxd.online/api/nav/passgen', icon: KEY_EMOJI },
   { name: '访问统计', desc: 'umami.szjmhxd.online · Umami 面板', url: 'https://umami.szjmhxd.online/', icon: 'umami.png' },
   { name: '公交查询', desc: 'bus.szjmhxd.online · 车来了实时公交', url: 'https://bus.szjmhxd.online/', icon: BUS_EMOJI },
   { name: '掌机模拟器', desc: 'romm.szjmhxd.online · RomM', url: 'https://romm.szjmhxd.online/', icon: 'romm.png' },
