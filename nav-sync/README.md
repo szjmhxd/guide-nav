@@ -30,16 +30,16 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/status` | `{ok, service, hasUsers}`，页面用来判断同步服务是否可用 |
-| GET | `/config` | 公开站点配置（见上） |
-| GET | `/sentence` | 抓取一条每日一句/诗词，返回 `{ok, provider, sentence:{text, from, author, type, categoryLabel, source, uuid}}`；`corpus` 额外带 `dynasty` / `scene` / `theme` / `tags`。不带 `nonce` 时 `corpus` 按北京时间当天固定，`?nonce=<随机值>` 随机换一句；上游失败返回 502 `upstream_failed` |
+| GET | `/config` | 公开站点配置（见上），`stats` 含 `corpusCount`（语料总数）与 `matchedPoemCount`（标签命中已启用图片壁纸的诗词数） |
+| GET | `/sentence` | 抓取一条每日一句/诗词，返回 `{ok, provider, sentence:{text, from, author, type, categoryLabel, source, uuid}}`；`corpus` 额外带 `dynasty` / `scene` / `theme` / `tags` / `scope`。查询参数：`nonce=<随机值>` 让语料随机换一句（前端每次刷新/换一句都会带）；`source=poem` 强制古诗词，`source=hitokoto` 强制一言（未配置 Hitokoto 时用官方 `https://v1.hitokoto.cn/`）；`scope=matched` 仅返回标签命中管理员图片壁纸的诗词（没有则 502）；`cats=c,a,h,j` 限定一言分类（游戏/动漫/电影/歌曲）；上游失败返回 502 `upstream_failed` |
 | GET | `/passgen` | 返回 `passgen.html` 每日密码生成页 |
 | GET | `/passgen/rule` | 返回当前每日密码规则 `{rule, project, requiresSeed, variables}`，供生成页渲染（不含密钥） |
 | GET | `/auth/github/start?mode=login\|bind&next=/` | 跳转 GitHub OAuth 授权；`bind` 需要已登录 |
 | GET | `/auth/github/callback` | GitHub OAuth 回调：已绑定账号登录，或为当前登录账号绑定 GitHub |
 | GET | `/wallpaper/bing` | 服务端代理拉取 Bing 当日壁纸，内存缓存 1 小时，返回 `{url, title, copyright}` |
-| GET | `/wallpaper/wallhaven?q=&cat=&key=` | 服务端代理查询 Wallhaven（`purity=100` SFW，横向 16:9 ≥1920×1080，随机排序），`cat=anime\|general\|all`，`key` 可选；返回 `{ok, url, proxyUrl, source, title, page, resolution}` |
-| GET | `/wallpaper/nekos?category=` | 服务端代理查询 nekos.best v2，分类 `neko\|waifu\|husbando\|kitsune`，免 Key；返回 `{ok, url, proxyUrl, source, title, credit, page}` |
-| GET | `/wallpaper/custom?url=&key=` | 服务端代理请求用户自定义壁纸接口（URL 必须公网，禁止本机/内网，防 SSRF；`key` 以 `Authorization: Bearer` 发送），从 `url/data.url/data.0.url/results.0.url/image/img/src` 等字段取图片地址；返回 `{ok, url, proxyUrl, source, title, page}` |
+| GET | `/wallpaper/wallhaven?q=&cat=&key=&nonce=` | 服务端代理查询 Wallhaven（`purity=100` SFW，横向 16:9 ≥1920×1080，随机排序），`cat=anime\|general\|all`，`key` 可选，`nonce` 用于绕开服务端短缓存；返回 `{ok, url, proxyUrl, source, title, page, resolution}` |
+| GET | `/wallpaper/nekos?category=&nonce=` | 服务端代理查询 nekos.best v2，分类 `neko\|waifu\|husbando\|kitsune`，免 Key；返回 `{ok, url, proxyUrl, source, title, credit, page}` |
+| GET | `/wallpaper/custom?url=&key=&nonce=` | 服务端代理请求用户自定义壁纸接口（URL 必须公网，禁止本机/内网，防 SSRF；`key` 以 `Authorization: Bearer` 发送），从 `url/data.url/data.0.url/results.0.url/image/img/src` 等字段取图片地址，`nonce` 绕开服务端短缓存；返回 `{ok, url, proxyUrl, source, title, page}` |
 | GET | `/wallpaper/img?url=&sig=` | 同源图片代理，仅接受上面接口返回的带签名公网图片地址（15MB 上限，只透传 `image/*`），解决部分图源的 CORP/防盗链限制。签名随进程启动随机生成 |
 
 ### 账号与同步
@@ -71,7 +71,7 @@
 
 在后台「每日一句」中切换，保存后导航页立即生效；接口均由服务器代为请求：
 
-- **国风大语料（默认）**：`poetry_corpus.json`，由 `import_poetry.py` 从 `byj233/ChinesePoetryLibrary` 的唐诗、宋词数据整理而来。数据集本身带有 AI 题材标签（写景、思乡、送别等），脚本过滤掉截断的鉴赏短语（如「孤寂感」「对仗工」）和谚语/偈颂等非诗词体裁，再按关键词 + AI 标签打分归入 12 个中国画场景（山水、江河、翠竹、花木、荷花、明月、冰雪、瀑布、杨柳、烟雨、秋色、春光），映射到中国传统色主题（石青、水墨、竹月、桃花、杏黄、月白、留白、黛蓝、藕荷、山茶、秋香、松花）。每日按日期固定，点「换一句」随机。脚本也支持 `--llm-endpoint` 调用 OpenAI 兼容接口为缺标签条目补标（当前语料没有实际调用 LLM，标签来自数据集自带 AI tags + 规则补充）。
+- **国风大语料（默认）**：`poetry_corpus.json`，由 `import_poetry.py` 从 `byj233/ChinesePoetryLibrary` 的唐诗、宋词数据整理而来。数据集本身带有 AI 题材标签（写景、思乡、送别等），脚本过滤掉截断的鉴赏短语（如「孤寂感」「对仗工」）和谚语/偈颂等非诗词体裁，再按关键词 + AI 标签打分归入 12 个中国画场景（山水、江河、翠竹、花木、荷花、明月、冰雪、瀑布、杨柳、烟雨、秋色、春光），映射到中国传统色主题（石青、水墨、竹月、桃花、杏黄、月白、留白、黛蓝、藕荷、山茶、秋香、松花）。每日按北京时间日期固定，导航页每次刷新和点「换一句」都会带 `nonce` 随机取一首。脚本也支持 `--llm-endpoint` 调用 OpenAI 兼容接口为缺标签条目补标（当前语料没有实际调用 LLM，标签来自数据集自带 AI tags + 规则补充）。
   - 重新生成语料：`python3 import_poetry.py --input tang.json songci.json --output poetry_corpus.json --per-scene 450`
   - 可用环境变量 `NAV_SYNC_CORPUS` 指定其他语料文件路径；语料更新后后端按文件 mtime 自动热加载，无需重启。
 - **内置古诗词库**：构建时打包进 `index.html` 的 72 首精选诗词，离线可用，无需后端（后端不可用时前端自动回退到它）。
@@ -81,19 +81,22 @@
 
 ## 壁纸来源与匹配规则
 
-管理员后台「分类壁纸」与导航页设置里的「壁纸来源」共同决定背景，优先级从高到低：
+导航页设置分为「文字」和「图片」两部分：
 
-1. **用户自己的图片轮播**：导航页设置「外观 → 图片轮播」，添加了图片就优先于其他来源。
-2. **用户选择的壁纸来源**（导航页设置「每日一句与壁纸来源」）：
-   - `auto` 自动匹配（默认）：先按管理员壁纸的 `tags` 与当前诗词/句子的标签取交集，命中数最多者优先；其次按分类匹配；再回退「全部分类」；管理员壁纸类型为 `bing`、无可用 URL、匹配不到或图片加载失败时，用当天 Bing 壁纸托底；Bing 也不可用时才显示内置中国画场景。
-   - `bing`：直接使用当天 Bing 壁纸，失败显示内置场景。
-   - `wallhaven`：按当前诗词意象（`mountain` → `mountain landscape`、`blossom` → `cherry blossom`、`moon` → `moon night` 等）搜索横向 SFW 壁纸；若句子来自 Hitokoto 的动画/漫画/游戏分类，则限定 `anime` 分类；用户可填自己的 Wallhaven API Key（留空也可匿名请求）。失败或加载失败 → Bing 托底。
-   - `nekos`：调用 nekos.best v2 的 `neko` / `waifu` / `husbando` / `kitsune` 分类（免 Key）；失败 → Bing 托底。
-   - `custom`：请求用户填写的自定义壁纸接口 URL，可选 Bearer Key；失败 → Bing 托底。
-   - `scene`：不加载图片，只用内置中国画配色与山水场景。
-3. 用户填写的 Wallhaven Key / 自定义接口 Key 只保存在自己的账号配置（登录后同步，其他人不可见）或本机 localStorage（未登录）；服务端只在请求壁纸来源时使用，不写日志（日志 query string 统一脱敏为 `?…`），管理后台账号列表也不展示用户配置内容。
+- **文字**：
+  - 诗词：可选「全部」或「仅背景适配」（只从标签命中管理员已启用图片壁纸的诗词里取；后台未配置带标签的图片壁纸时该选项禁用并显示“后台未配置”）。
+  - 一言：可勾选游戏（c）、动漫（a）、电影（h）、歌曲（j），至少保留一个分类。
+- **图片**：
+  - 自动匹配：选择匹配来源——管理员壁纸库（默认）、Wallhaven（可选填自己的 API Key，获取地址 `https://wallhaven.cc/settings/account`）、nekos.best（当前免 Key）、自定义接口 URL（可选 Bearer Key）；匹配不到或加载失败时用「保底壁纸」托底，可选 Bing 每日壁纸，或自定义轮换图片（有多张时随机轮换，没有图片时回退 Bing）。
+  - Bing 每日壁纸：直接使用当天 Bing 日图。
+  - 自定义轮换图片：完全使用用户自己上传/添加的图片。
+- **颜色方案**：只有「文字=诗词」且「图片=自动匹配 → 管理员壁纸库」并命中诗词标签/场景壁纸时才显示中国传统色色块；其他组合（一言、Bing、自定义轮换、Wallhaven/nekos/自定义接口、Bing 托底）不显示颜色方案。
 
-后台「分类壁纸」的标签输入框支持中英文逗号或换行分隔；标签匹配优先于分类。
+管理员壁纸库匹配优先级：`tags` 与当前诗词/句子标签取交集命中数最多者优先；其次按分类匹配；再回退「全部分类」。类型为 `bing`、无可用 URL、匹配不到或图片加载失败时，走用户选择的保底壁纸（Bing 或自定义轮换）；Bing 也不可用且文字为诗词+自动匹配管理员壁纸库时，才显示内置中国画场景与配色。
+
+Wallhaven 使用当前诗词意象拼搜索词（`mountain` → `mountain landscape` 等；Hitokoto 动画/漫画/游戏分类限定 `anime`）；nekos.best 使用 `neko` / `waifu` / `husbando` / `kitsune`。用户填写的 Wallhaven Key / 自定义接口 Key 只保存在自己的账号配置（登录后同步，其他人不可见）或本机 localStorage（未登录）；服务端只在请求壁纸来源时使用，不写日志（日志 query string 统一脱敏为 `?…`），管理后台账号列表也不展示用户配置内容。每次刷新/换一句会带随机 `nonce`，避免服务端短缓存导致图片不变。
+
+后台「分类壁纸」的标签输入框支持中英文逗号或换行分隔；诗词语料自带 12 个场景标签（山水、江河、翠竹、花木、荷花、明月、冰雪、瀑布、杨柳、烟雨、秋色、春光），在标签里填这些词即可完成「仅背景适配」。
 
 ## 内部改密接口（供本机密码服务调用）
 
