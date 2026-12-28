@@ -1,0 +1,8 @@
+# 临时数据与运行产物
+data/source/
+nav-sync/__pycache__/
+nav-sync/*.db
+nav-sync/*.db-*
+*.log
+.DS_Store
+Thumbs.db

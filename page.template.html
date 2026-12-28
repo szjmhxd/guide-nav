@@ -1,0 +1,2657 @@
+<!doctype html>
+<html lang="zh-CN" data-view="card">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>十早九木 · 导航</title>
+<script defer src="__UMAMI_SCRIPT__" data-website-id="__UMAMI_WEBSITE_ID__"></script>
+<style>
+:root{
+  color-scheme:light dark;
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+  --font-serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC","Source Han Serif SC",serif;
+  --paper:#f1f3ec;
+  --label:#000000;
+  --label-2:rgba(60,60,67,.73);
+  --surface:#ffffff;
+  --surface-elev:#ffffff;
+  --dialog-bg:#f2f2f7;
+  --fill:rgba(120,120,128,.12);
+  --fill-2:rgba(120,120,128,.18);
+  --separator:rgba(60,60,67,.22);
+  --border:rgba(60,60,67,.14);
+  --accent:#007aff;
+  --accent-text:#0062ce;
+  --accent-fill:#0071ec;
+  --chevron:rgba(60,60,67,.35);
+  --danger:#b3261e;
+  --shadow-card:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);
+  --glass-bg:rgba(255,255,255,.68);
+  --glass-border:rgba(60,60,67,.14);
+  --hero-label:var(--label);
+  --hero-2:var(--label-2);
+  --photo-dim:0.62;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#101410;
+    --label:#ffffff;
+    --label-2:rgba(235,235,245,.6);
+    --surface:#1c1c1e;
+    --surface-elev:#2c2c2e;
+    --dialog-bg:#000000;
+    --fill:rgba(120,120,128,.24);
+    --fill-2:rgba(120,120,128,.32);
+    --separator:rgba(84,84,88,.6);
+    --border:rgba(255,255,255,.12);
+    --accent:#0a84ff;
+    --accent-text:#3f9eff;
+    --accent-fill:#0974df;
+    --chevron:rgba(235,235,245,.3);
+    --danger:#ff7b72;
+    --shadow-card:0 1px 2px rgba(0,0,0,.5);
+    --glass-bg:rgba(28,28,30,.68);
+    --glass-border:rgba(255,255,255,.14);
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{min-height:100%}
+html.photo-on{--hero-label:#ffffff;--hero-2:rgba(255,255,255,.9)}
+body{margin:0;min-height:100dvh;background:var(--paper);color:var(--label);font:1.0625rem/1.5 var(--font-ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:rgba(0,122,255,.25)}
+
+/* ---------- 背景层：几枝风格层叠山水 / 图片轮播 ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--paper);transition:background-color .5s var(--ease)}
+.bg-photo{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity .9s var(--ease);will-change:opacity}
+.bg-photo.active{opacity:1}
+.bg-scrim{position:absolute;inset:0;opacity:0;background:radial-gradient(120% 90% at 50% 0%,rgba(0,0,0,.08) 0%,rgba(0,0,0,.2) 62%,rgba(0,0,0,.36) 100%),rgba(8,10,12,var(--photo-dim,.62));transition:opacity .4s var(--ease);pointer-events:none}
+html.photo-on .bg-scrim{opacity:1}
+.scene{position:absolute;left:0;right:0;bottom:0;height:clamp(340px,68vh,690px);opacity:.96;transition:opacity .5s var(--ease);pointer-events:none}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--paper) 0%,transparent 48%);pointer-events:none}
+html.photo-on .scene{opacity:0}
+.scene-svg{display:block;width:100%;height:100%;overflow:visible}
+.scene-svg .drift-a{animation:drift 30s ease-in-out infinite alternate}
+.scene-svg .drift-b{animation:drift 24s ease-in-out -6s infinite alternate-reverse}
+.scene-svg .drift-c{animation:drift 19s ease-in-out -10s infinite alternate}
+.scene-svg .shimmer{animation:shimmer 7s ease-in-out infinite alternate}
+.scene-svg .floaty{animation:floaty 9s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+@keyframes shimmer{from{opacity:.25}to{opacity:.72}}
+@keyframes floaty{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+.color-name{position:absolute;right:clamp(8px,3.6vw,44px);top:34%;writing-mode:vertical-rl;font-family:var(--font-serif);font-size:clamp(68px,10vw,138px);line-height:1;letter-spacing:.1em;color:var(--label);opacity:.065;user-select:none;pointer-events:none;transition:opacity .4s var(--ease),color .5s var(--ease)}
+html.photo-on .color-name{opacity:0}
+
+/* ---------- 顶部悬浮工具栏（功能层） ---------- */
+.topbar-wrap{position:sticky;top:0;z-index:30;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;pointer-events:none}
+.topbar{pointer-events:auto;max-width:1040px;margin:0 auto;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 14px;border-radius:20px;background:var(--glass-bg);border:1px solid var(--glass-border);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 4px 20px rgba(0,0,0,.06);color:var(--label)}
+html.photo-on .topbar{background:rgba(15,17,20,.58);border-color:rgba(255,255,255,.16);color:#ffffff;box-shadow:0 4px 24px rgba(0,0,0,.22)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{flex:none;width:32px;height:32px;border-radius:9px;background:currentColor;display:grid;place-items:center;position:relative;overflow:hidden}
+.brand-mark svg{width:21px;height:21px;position:relative;z-index:1}
+.brand-mark::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:.9}
+html.photo-on .brand-mark::before{background:#1f2328}
+html[data-scheme="dark"] .brand-mark::before{background:var(--paper)}
+.brand-mark svg{color:var(--label)}
+html.photo-on .brand-mark svg{color:#ffffff}
+.brand h1{margin:0;font-size:1.0625rem;font-weight:600;line-height:1.2;white-space:nowrap;letter-spacing:0}
+.brand-sub{margin-left:6px;font-size:.75rem;font-weight:400;color:var(--label-2)}
+html.photo-on .brand-sub{color:rgba(255,255,255,.86)}
+.topbar-actions{display:flex;align-items:center;gap:4px}
+.icon-btn{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:inherit;display:inline-grid;place-items:center;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
+.icon-btn:hover{background:var(--fill)}
+html.photo-on .icon-btn:hover{background:rgba(255,255,255,.14)}
+.icon-btn:focus-visible,.btn:focus-visible,.seg button:focus-visible,.site-card:focus-visible,.poem-next:focus-visible,.search-btn:focus-visible,.add-row:focus-visible,.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+html.photo-on .icon-btn:focus-visible{outline-color:#ffffff}
+.icon-btn.danger{color:var(--danger)}
+.icon-btn svg{width:21px;height:21px;display:block}
+.account-btn{display:inline-flex;align-items:center;gap:6px;height:44px;max-width:148px;padding:0 10px 0 6px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:.8125rem;font-weight:500;line-height:1;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
+.account-btn:hover{background:var(--fill)}
+html.photo-on .account-btn:hover{background:rgba(255,255,255,.14)}
+.account-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html.photo-on .account-btn:focus-visible{outline-color:#ffffff}
+.account-avatar{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fill-2);font-size:.8125rem;font-weight:600;letter-spacing:0}
+.account-btn[data-state="in"] .account-avatar{background:var(--accent-fill);color:#ffffff}
+.account-btn[data-state="syncing"] .account-avatar{background:var(--accent-fill);color:#ffffff;animation:pulseAvatar 1.2s ease-in-out infinite alternate}
+.account-btn[data-state="error"] .account-avatar{background:var(--danger);color:#ffffff}
+@keyframes pulseAvatar{from{opacity:.65}to{opacity:1}}
+.account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 主内容 ---------- */
+main{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,42px) 20px calc(env(safe-area-inset-bottom) + 48px)}
+.hero{max-width:760px;margin:0 auto;padding:clamp(16px,3.4vw,38px) 6px 30px;text-align:center;color:var(--hero-label)}
+.hero-top{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;font-size:.9375rem;line-height:1.4;color:var(--hero-2);margin-bottom:8px}
+html.photo-on .hero,html.photo-on .hero-top,html.photo-on .clock,html.photo-on .poem,html.photo-on .poem-meta{text-shadow:0 1px 14px rgba(0,0,0,.4)}
+.clock{margin:0;font-size:clamp(3.5rem,8.4vw,5.75rem);line-height:1.02;font-weight:600;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--hero-label)}
+.poem{margin:24px auto 0;max-width:640px;padding:0;transition:opacity .22s var(--ease),transform .22s var(--ease)}
+.poem-kicker{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;font-size:.75rem;line-height:1.3;letter-spacing:.12em;color:var(--hero-2)}
+.trad-chip{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font-size:.6875rem;letter-spacing:.06em}
+.poem blockquote{margin:0;font-family:var(--font-serif);font-size:clamp(1.35rem,3.1vw,2rem);line-height:1.52;font-weight:600;letter-spacing:.03em;color:var(--hero-label);text-wrap:balance;overflow-wrap:anywhere}
+.poem-meta{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:.875rem;line-height:1.5;color:var(--hero-2)}
+.poem-next{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--hero-label);display:inline-grid;place-items:center;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
+.poem-next:hover{background:var(--fill)}
+html.photo-on .poem-next:hover{background:rgba(255,255,255,.14)}
+.poem-next svg{width:18px;height:18px;display:block;transition:transform .3s var(--ease)}
+.poem-next:active svg{transform:rotate(90deg)}
+.poem.swap{animation:poemSwap .32s var(--ease)}
+@keyframes poemSwap{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.palette-strip{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;max-width:680px;margin:14px auto 0}
+.swatch{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 8px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.76);color:#1d1d1f;font:inherit;font-size:.75rem;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .15s var(--ease),background .15s var(--ease),border-color .15s var(--ease)}
+.swatch:hover{transform:translateY(-1px);border-color:var(--accent)}
+.swatch:active{transform:scale(.97)}
+.swatch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.swatch-dot{width:16px;height:16px;border-radius:50%;flex:none;background:var(--sw);border:1px solid rgba(0,0,0,.14);box-shadow:inset 0 0 1px rgba(255,255,255,.5)}
+.swatch-name{font-weight:600}
+.swatch-hex{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.6875rem;color:rgba(60,60,67,.72)}
+@media (prefers-color-scheme:dark){
+  .swatch{background:rgba(44,44,46,.78);color:#f5f5f7;border-color:rgba(255,255,255,.14)}
+  .swatch-hex{color:rgba(235,235,245,.62)}
+}
+html.photo-on .swatch{background:rgba(255,255,255,.88);color:#1d1d1f;border-color:rgba(255,255,255,.4);text-shadow:none}
+html.photo-on .swatch-hex{color:#5f6369}
+html.photo-on .swatch:focus-visible{outline-color:#ffffff}
+
+.search{display:flex;align-items:center;gap:6px;max-width:600px;height:52px;margin:24px auto 0;padding:4px 5px 4px 6px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-card);color:var(--label);transition:background .3s var(--ease),border-color .3s var(--ease)}
+.search:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+html.photo-on .search{background:rgba(255,255,255,.94);border-color:rgba(255,255,255,.4);color:#1d1d1f;box-shadow:0 8px 28px rgba(0,0,0,.22);text-shadow:none}
+html.photo-on .search:focus-within{outline-color:#ffffff}
+.engine-wrap{position:relative;display:inline-flex;align-items:center;flex:none;border-right:1px solid var(--separator);padding-right:2px;margin-right:2px}
+.engine-wrap::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.6px solid var(--label-2);border-bottom:1.6px solid var(--label-2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.engine-select{height:44px;max-width:96px;padding:0 26px 0 11px;border:0;border-radius:11px;background:transparent;color:var(--label);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;-webkit-appearance:none;appearance:none;outline:none;-webkit-tap-highlight-color:transparent}
+.engine-select:hover{background:var(--fill)}
+.engine-select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+html.photo-on .engine-select{color:#1d1d1f}
+html.photo-on .engine-wrap::after{border-color:#5f6369}
+html.photo-on .engine-wrap{border-color:rgba(60,60,67,.22)}
+.search input{flex:1;min-width:0;height:44px;border:0;background:transparent;font:inherit;font-size:1rem;color:inherit;outline:none;padding:0 2px;-webkit-appearance:none;appearance:none}
+.search input::-webkit-search-decoration,.search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.search input::placeholder{color:var(--label-2);opacity:1}
+html.photo-on .search input::placeholder{color:#5f6369}
+.search-btn{flex:none;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--accent-fill);color:#ffffff;font:inherit;font-size:.9375rem;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.search-btn:hover{filter:brightness(1.06)}
+
+/* ---------- 导航区 ---------- */
+.section{margin-top:26px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 12px;flex-wrap:wrap}
+.section-head h2{margin:0;font-size:1.25rem;font-weight:600;line-height:1.3;color:var(--hero-label);text-shadow:0 1px 10px rgba(0,0,0,.12)}
+html.photo-on .section-head h2{text-shadow:0 1px 14px rgba(0,0,0,.4)}
+.head-btn{min-height:44px;padding:0 14px;font-size:.875rem;box-shadow:none}
+.seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:13px;background:var(--fill)}
+html.photo-on .seg{background:var(--surface);border:1px solid var(--border)}
+.seg button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--label);font:inherit;font-size:.875rem;font-weight:500;cursor:pointer;line-height:1;-webkit-tap-highlight-color:transparent}
+.seg button[aria-pressed="true"]{background:var(--accent-fill);color:#ffffff;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.seg button:not([aria-pressed="true"]):hover{background:var(--fill-2)}
+
+.site-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.site-card{position:relative;display:flex;align-items:center;gap:12px;min-height:78px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-card);color:var(--label);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s var(--ease),background .18s var(--ease)}
+.site-card:hover{transform:translateY(-1px);border-color:var(--accent);box-shadow:0 2px 4px rgba(0,0,0,.05),0 12px 28px rgba(0,0,0,.09)}
+.site-card:active{transform:scale(.985)}
+.site-icon{position:relative;flex:none;width:44px;height:44px;border-radius:11px;background:var(--fill);display:grid;place-items:center;overflow:hidden}
+.site-icon img{width:32px;height:32px;display:block;object-fit:cover;border-radius:7px}
+.site-icon img.mono{object-fit:contain;padding:2px}
+@media (prefers-color-scheme:dark){.site-icon img.mono{filter:invert(1)}}
+.site-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.site-name{font-size:1.0625rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.site-desc{font-size:.8125rem;line-height:1.4;color:var(--label-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.site-arrow{display:none;width:12px;height:12px;flex:none;color:var(--chevron)}
+
+/* 自定义收藏 */
+.add-card{border-style:dashed;box-shadow:none;background:var(--surface);font:inherit;text-align:left}
+.add-card:hover{box-shadow:var(--shadow-card)}
+.add-icon{color:var(--label-2)}
+.add-icon svg{width:20px;height:20px}
+.fav-icon{background:hsl(var(--h,210) 44% 89%);color:hsl(var(--h,210) 36% 22%)}
+@media (prefers-color-scheme:dark){.fav-icon{background:hsl(var(--h,210) 28% 27%);color:hsl(var(--h,210) 32% 88%)}}
+.fav-letter{font-size:1.0625rem;font-weight:600;line-height:1}
+.fav-img{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:0!important;object-fit:cover}
+.empty-state{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-card)}
+.empty-state strong{display:block;font-size:1.0625rem;font-weight:600;color:var(--label);margin-bottom:2px}
+.empty-state span{display:block;font-size:.8125rem;line-height:1.5;color:var(--label-2)}
+
+/* 列表模式 */
+html[data-view="list"] .site-grid{display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-card)}
+html[data-view="list"] .site-grid:has(.empty-state){background:transparent;border:0;box-shadow:none;overflow:visible}
+html[data-view="list"] .empty-state{box-shadow:none}
+html[data-view="list"] .site-card{border:0;border-radius:0;box-shadow:none;min-height:64px;padding:10px 14px;background:transparent;transform:none!important}
+html[data-view="list"] .site-card+.site-card{border-top:1px solid var(--separator)}
+html[data-view="list"] .site-card:hover{background:var(--fill);border-color:transparent}
+html[data-view="list"] .site-desc{display:block;-webkit-line-clamp:unset;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-view="list"] .site-arrow{display:block;margin-left:auto}
+html[data-view="list"] .add-card{background:transparent;border:0;border-radius:0}
+html[data-view="list"] .add-card:hover{background:var(--fill)}
+
+.foot{margin:36px 4px 0;text-align:center;font-size:.8125rem;line-height:1.65;color:var(--hero-label);text-shadow:0 1px 10px rgba(0,0,0,.12);overflow-wrap:anywhere}
+html.photo-on .foot{text-shadow:0 1px 14px rgba(0,0,0,.4)}
+
+/* ---------- 对话框 / 设置 ---------- */
+dialog.sheet{border:0;padding:0;margin:auto;width:min(560px,calc(100vw - 32px));max-height:min(86dvh,840px);background:var(--dialog-bg);color:var(--label);border-radius:22px;box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:hidden}
+dialog.sheet::backdrop{background:rgba(0,0,0,.42)}
+dialog.sheet[open]{display:flex;flex-direction:column;animation:sheetIn .3s var(--ease)}
+dialog.sheet[open]::backdrop{animation:fadeIn .25s ease}
+@keyframes sheetIn{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;padding:8px 10px 8px 20px;border-bottom:1px solid var(--separator);background:var(--dialog-bg)}
+.sheet-head h2{margin:0;font-size:1.25rem;font-weight:600;line-height:1.3}
+.sheet-head.center{padding:8px 8px}
+.sheet-head.center h2{flex:1;text-align:center;font-size:1.0625rem}
+.sheet-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:20px}
+.sheet-section{display:flex;flex-direction:column;gap:8px}
+.sheet h3{margin:0 4px;font-size:.8125rem;font-weight:500;line-height:1.4;color:var(--label-2)}
+.sheet-hint,.sheet-footnote{margin:0 4px;font-size:.75rem;line-height:1.55;color:var(--label-2)}
+.sheet-footnote{text-align:center}
+.group{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.group>*+*{border-top:1px solid var(--separator)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 14px;flex-wrap:wrap}
+.row-label{font-size:1.0625rem;line-height:1.35;color:var(--label)}
+.stack-row{padding:14px;display:flex;flex-direction:column;gap:14px}
+.row-inline{display:flex;flex-direction:column;gap:6px}
+.inline-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field-label{margin:0;font-size:.8125rem;font-weight:500;line-height:1.4;color:var(--label-2)}
+.field-hint{font-size:.75rem;color:var(--label-2)}
+.inline-form{display:flex;align-items:center;gap:8px}
+.inline-form .field{flex:1;min-width:0}
+.field{width:100%;height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--label);font:inherit;font-size:1rem;outline:none;-webkit-appearance:none;appearance:none}
+.field:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.field::placeholder{color:var(--label-2);opacity:1}
+.select{width:auto;min-width:124px;padding-right:10px}
+.range{width:140px;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:12px;font:inherit;font-size:.9375rem;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.btn svg{width:18px;height:18px;flex:none}
+.btn-secondary{background:var(--fill);color:var(--label)}
+.btn-secondary:hover{background:var(--fill-2)}
+.btn-plain{min-height:44px;padding:0 12px;background:transparent;color:var(--label);font-weight:500}
+.btn-plain:hover{background:var(--fill)}
+.btn-strong{color:var(--accent-text);font-weight:600}
+.btn-plain:disabled{opacity:.4;cursor:default}
+
+.photo-row{position:relative;display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 6px 10px 12px}
+.photo-thumb{flex:none;width:44px;height:44px;border-radius:10px;background:var(--fill) center/cover no-repeat;border:1px solid var(--border)}
+.photo-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.photo-name{font-size:.9375rem;line-height:1.35;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-kind{font-size:.75rem;line-height:1.35;color:var(--label-2)}
+.empty-note{padding:14px;font-size:.875rem;line-height:1.55;color:var(--label-2)}
+.manage-row{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px}
+.manage-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.manage-name{font-size:1rem;font-weight:500;line-height:1.35;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.manage-url{font-size:.75rem;line-height:1.4;color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.manage-actions{display:flex;align-items:center;gap:0;flex:none}
+.manage-btn{min-height:44px;padding:0 8px;font-size:.875rem;background:transparent;color:var(--accent-text);border:0;border-radius:10px;font-family:inherit;cursor:pointer}
+.manage-btn:hover{background:var(--fill)}
+.manage-btn.danger{color:var(--danger)}
+.add-row{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border:0;background:transparent;color:var(--accent-text);font:inherit;font-size:1.0625rem;font-weight:500;text-align:left;cursor:pointer}
+.add-row:hover{background:var(--fill)}
+.add-row svg{width:20px;height:20px;flex:none}
+
+.switch{position:relative;display:flex;align-items:center;width:51px;height:44px;flex:none;cursor:pointer}
+.switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.switch .track{position:relative;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.32);transition:background .22s var(--ease)}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#ffffff;box-shadow:0 2px 5px rgba(0,0,0,.22);transition:transform .22s var(--ease)}
+.switch input:checked+.track{background:#34c759}
+.switch input:checked+.track::after{transform:translateX(20px)}
+@media (prefers-color-scheme:dark){.switch input:not(:checked)+.track{background:rgba(120,120,128,.42)}}
+
+dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
+.fav-form{gap:14px;padding-top:18px}
+.field-group{display:flex;flex-direction:column;gap:6px}
+.form-error{margin:0;padding:10px 12px;border-radius:10px;background:rgba(255,59,48,.12);color:var(--danger);font-size:.875rem;line-height:1.45}
+.row-btn{width:100%;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.row-btn:hover{background:var(--fill)}
+.row-value{display:inline-flex;align-items:center;gap:4px;font-size:.9375rem;line-height:1.4;color:var(--label-2);text-align:right;max-width:64%}
+.row-value svg{width:12px;height:12px;flex:none;color:var(--chevron)}
+.promo-row{display:flex;align-items:center;gap:10px;min-height:54px;padding:7px 12px 7px 14px}
+.promo-row label{flex:none;width:56px;font-size:.9375rem;line-height:1.3;color:var(--label)}
+.promo-row .field{flex:1;min-width:0;height:40px;font-size:.875rem}
+.account-card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.account-avatar-lg{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent-fill);color:#ffffff;font-size:1.125rem;font-weight:600}
+.account-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.account-meta strong{font-size:1.0625rem;line-height:1.3;overflow-wrap:anywhere}
+.account-meta span{font-size:.8125rem;line-height:1.45;color:var(--label-2);overflow-wrap:anywhere}
+.account-actions{display:flex;flex-direction:column;gap:10px}
+.account-actions .btn{width:100%}
+.login-form{display:flex;flex-direction:column;gap:14px}
+.login-form .btn{width:100%}
+.login-form .btn[disabled],.btn[disabled]{opacity:.5;cursor:default}
+.btn-danger{background:rgba(255,59,48,.1);color:var(--danger)}
+.btn-danger:hover{background:rgba(255,59,48,.16)}
+
+/* ---------- 轻提示 ---------- */
+.toast{position:fixed;inset:auto;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);z-index:80;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);margin:0;padding:6px 6px 6px 16px;border:0;border-radius:999px;background:rgba(28,28,30,.95);color:#ffffff;font-size:.875rem;line-height:1.4;box-shadow:0 10px 34px rgba(0,0,0,.32);opacity:0;transform:translate(-50%,14px);pointer-events:none;transition:opacity .24s var(--ease),transform .24s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#ffffff;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer;flex:none}
+.toast button:hover{background:rgba(255,255,255,.24)}
+.toast span{padding:8px 0;overflow-wrap:anywhere}
+
+@media (max-width:640px){
+  main{padding-left:16px;padding-right:16px}
+  .topbar-wrap{padding-left:12px;padding-right:12px}
+  .site-grid{grid-template-columns:1fr}
+  .hero{padding-top:14px}
+  .poem blockquote{letter-spacing:.02em}
+  .foot{font-size:.75rem}
+  dialog.sheet{inset:auto 0 0 0;margin:0;width:100%;max-width:none;border-radius:22px 22px 0 0;max-height:90dvh}
+  dialog.sheet[open]{animation:sheetUp .32s var(--ease)}
+  @keyframes sheetUp{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+  .row{align-items:center}
+}
+@media (min-width:641px) and (max-width:900px){
+  .site-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-contrast:more){
+  :root{--border:rgba(0,0,0,.5);--separator:rgba(0,0,0,.55)}
+  .topbar{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .site-card{border-width:2px}
+  .seg{background:var(--surface);border:1px solid var(--border)}
+}
+@media (prefers-color-scheme:dark) and (prefers-contrast:more){
+  :root{--border:rgba(255,255,255,.5);--separator:rgba(255,255,255,.55)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .topbar{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.photo-on .topbar{background:rgba(18,20,23,.96)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .scene-svg *{animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="bg-photo" id="photoA"></div>
+  <div class="bg-photo" id="photoB"></div>
+  <div class="bg-scrim"></div>
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <div class="color-name" id="colorName" aria-hidden="true"></div>
+</div>
+
+<div class="topbar-wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5c2.2-3.1 4.2-4.6 6-4.6 2.7 0 3.3 2.4 5.5 2.4 1.9 0 3.5-1.4 6.5-4.2"/><path d="M3 19.8c2.5-2.1 4.4-2.9 6.3-2.9 2.8 0 4.2 1.4 6.4 1.4 1.8 0 3.3-.6 5.3-1.7"/></svg>
+      </span>
+      <h1>十早九木<span class="brand-sub">导航</span></h1>
+    </div>
+    <div class="topbar-actions">
+      <button class="account-btn" id="accountBtn" type="button" data-state="out" aria-label="登录并同步设置" title="登录并同步设置">
+        <span class="account-avatar" id="accountAvatar" aria-hidden="true">登</span>
+        <span class="account-name" id="accountName">登录</span>
+      </button>
+      <button class="icon-btn" id="openSettings" type="button" aria-label="打开设置" title="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10.12 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+      </button>
+    </div>
+  </header>
+</div>
+
+<main>
+  <section class="hero" aria-label="问候与每日诗词">
+    <div class="hero-top">
+      <span id="greeting">你好</span><span aria-hidden="true">·</span><span id="dateText"></span>
+    </div>
+    <p class="clock" id="clock">--:--</p>
+
+    <figure class="poem" id="poemBox">
+      <figcaption class="poem-kicker">每日一句 <span class="trad-chip" id="tradChip">松花</span></figcaption>
+      <blockquote id="poemText"></blockquote>
+      <div class="poem-meta">
+        <span id="poemMeta"></span>
+        <button class="poem-next" id="nextPoem" type="button" aria-label="换一句诗词" title="换一句">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>
+        </button>
+      </div>
+      <div class="palette-strip" id="paletteStrip" role="group" aria-label="中国画配色，点击复制色值"></div>
+    </figure>
+
+    <form class="search" id="searchForm" action="https://www.bing.com/search" method="get" role="search">
+      <span class="engine-wrap">
+        <select class="engine-select" id="engineSelect" aria-label="切换搜索引擎">
+          <option value="bing">必应</option>
+          <option value="google">Google</option>
+          <option value="baidu">百度</option>
+          <option value="sogou">搜狗</option>
+          <option value="so360">360</option>
+          <option value="duckduckgo">DuckDuckGo</option>
+        </select>
+      </span>
+      <input type="search" id="searchInput" name="q" placeholder="搜索网页" aria-label="搜索网页" autocomplete="off" enterkeyhint="search">
+      <button class="search-btn" type="submit">搜索</button>
+    </form>
+  </section>
+
+  <section class="section" aria-labelledby="navTitle">
+    <div class="section-head">
+      <h2 id="navTitle">站点导航</h2>
+      <div class="seg" role="group" aria-label="导航布局">
+        <button type="button" data-view-btn="card" aria-pressed="true">卡片</button>
+        <button type="button" data-view-btn="list" aria-pressed="false">列表</button>
+      </div>
+    </div>
+    <div class="site-grid" id="siteGrid"></div>
+  </section>
+
+  <section class="section" aria-labelledby="favTitle">
+    <div class="section-head">
+      <h2 id="favTitle">我的收藏</h2>
+      <button class="btn btn-secondary head-btn" id="addFavBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        添加收藏
+      </button>
+    </div>
+    <div class="site-grid" id="favGrid"></div>
+  </section>
+
+  <p class="foot">当前访问：<span id="hostName">…</span><br>未列出的子域名均未分配服务 · <span id="footSync">设置仅保存在当前浏览器</span></p>
+</main>
+
+<dialog class="sheet" id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="sheet-head">
+    <h2 id="settingsTitle">设置</h2>
+    <button type="button" class="btn btn-plain btn-strong" id="closeSettings">完成</button>
+  </div>
+  <div class="sheet-body">
+    <section class="sheet-section">
+      <h3>账户与同步</h3>
+      <div class="group">
+        <button class="row row-btn" id="accountRow" type="button">
+          <span class="row-label">同步账户</span>
+          <span class="row-value"><span id="accountRowState">未登录 · 仅本机</span>
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg>
+          </span>
+        </button>
+      </div>
+      <p class="sheet-hint">登录后，设置、收藏、诗词偏好与背景图片会同步到 guide 及所有未分配子域名；未登录时仍只保存在本机。</p>
+    </section>
+
+    <section class="sheet-section">
+      <h3>外观</h3>
+      <div class="group">
+        <div class="row">
+          <span class="row-label" id="bgModeLabel">背景样式</span>
+          <div class="seg" role="group" aria-labelledby="bgModeLabel">
+            <button type="button" data-bgmode="default" aria-pressed="true">诗词山水</button>
+            <button type="button" data-bgmode="photo" aria-pressed="false">图片轮播</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="row-label" for="poemSwitch">显示每日诗词</label>
+          <label class="switch">
+            <input type="checkbox" id="poemSwitch" checked>
+            <span class="track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet-section">
+      <h3>轮换背景图</h3>
+      <div class="group">
+        <div class="stack-row">
+          <div class="row-inline">
+            <label class="field-label" for="bgUrlInput">图片链接</label>
+            <div class="inline-form">
+              <input class="field" id="bgUrlInput" type="url" inputmode="url" placeholder="https://…/wallpaper.jpg" autocomplete="off">
+              <button class="btn btn-secondary" id="addBgUrl" type="button">添加</button>
+            </div>
+          </div>
+          <div class="row-inline">
+            <div class="inline-head"><span class="field-label">本地图片</span><span class="field-hint" id="localSizeHint"></span></div>
+            <div class="inline-form">
+              <input type="file" id="bgFileInput" accept="image/*" multiple hidden>
+              <button class="btn btn-secondary" id="uploadBgBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                上传图片
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="photo-list" id="photoList" aria-live="polite"></div>
+        <div class="row">
+          <label class="row-label" for="bgInterval">轮换间隔</label>
+          <select class="field select" id="bgInterval">
+            <option value="0">每次打开</option>
+            <option value="30">30 秒</option>
+            <option value="60">1 分钟</option>
+            <option value="300">5 分钟</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="row-label" for="dimRange">图片遮罩 <span id="dimValue">62%</span></label>
+          <input class="range" id="dimRange" type="range" min="58" max="80" step="1" value="62">
+        </div>
+      </div>
+      <p class="sheet-hint">未登录时只保存在当前浏览器；登录后会随账号同步。本地图片会自动压缩，链接图片需可公网访问。</p>
+    </section>
+
+    <section class="sheet-section">
+      <h3>每日一句与壁纸来源</h3>
+      <div class="group">
+        <div class="row">
+          <label class="row-label" for="wallpaperProvider">壁纸来源</label>
+          <select class="field select" id="wallpaperProvider">
+            <option value="auto">自动匹配（无匹配用 Bing 托底）</option>
+            <option value="bing">Bing 每日壁纸</option>
+            <option value="wallhaven">Wallhaven</option>
+            <option value="nekos">nekos.best</option>
+            <option value="custom">自定义壁纸接口</option>
+            <option value="scene">仅诗词山水（不加载图片）</option>
+          </select>
+        </div>
+        <div class="stack-row" data-wp-field="wallhaven">
+          <div class="row-inline">
+            <label class="field-label" for="wallhavenKey">Wallhaven API Key（可选）</label>
+            <div class="inline-form">
+              <input class="field" id="wallhavenKey" type="password" autocomplete="off" spellcheck="false" placeholder="留空也能匿名获取 SFW 壁纸" maxlength="80">
+            </div>
+            <span class="field-hint">按诗词意象搜索横向壁纸；只会以 SFW 过滤，Key 随账号配置保存，仅服务端查询时使用，不写日志。</span>
+          </div>
+        </div>
+        <div class="stack-row" data-wp-field="nekos">
+          <div class="row-inline">
+            <label class="field-label" for="nekosCategory">nekos.best 分类（免 Key）</label>
+            <div class="inline-form">
+              <select class="field select" id="nekosCategory" style="width:100%">
+                <option value="neko">猫娘 neko</option>
+                <option value="waifu">waifu</option>
+                <option value="husbando">husbando</option>
+                <option value="kitsune">狐娘 kitsune</option>
+              </select>
+            </div>
+            <span class="field-hint">SFW 二次元插画/壁纸，由服务端代理请求；获取失败时自动用 Bing 日图托底。</span>
+          </div>
+        </div>
+        <div class="stack-row" data-wp-field="custom">
+          <div class="row-inline">
+            <label class="field-label" for="customWallpaperUrl">自定义壁纸接口 URL</label>
+            <div class="inline-form">
+              <input class="field" id="customWallpaperUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/api/random" maxlength="500">
+            </div>
+          </div>
+          <div class="row-inline">
+            <label class="field-label" for="customWallpaperKey">接口密钥（可选）</label>
+            <div class="inline-form">
+              <input class="field" id="customWallpaperKey" type="password" autocomplete="off" spellcheck="false" placeholder="以 Authorization: Bearer 发送" maxlength="200">
+            </div>
+          </div>
+          <span class="field-hint">接口需返回 JSON，包含 <code>url</code>、<code>data.url</code> 或 <code>results[0].url</code> 字段；不能指向本机或内网地址。</span>
+        </div>
+      </div>
+      <p class="sheet-hint" id="wallpaperSourceHint">默认先按管理员配置的壁纸标签/分类匹配；匹配不到图片或加载失败时，用当天的 Bing 壁纸托底；Bing 也不可用时才显示内置中国画场景。若上方开启「图片轮播」并已添加图片，则优先使用你的轮播。</p>
+      <button class="btn btn-secondary" id="saveWallpaperSource" type="button" style="margin-top:10px;width:100%">保存并预览壁纸来源</button>
+    </section>
+
+    <section class="sheet-section">
+      <h3>搜索</h3>
+      <div class="group">
+        <div class="row">
+          <label class="row-label" for="defaultEngine">默认搜索引擎</label>
+          <select class="field select" id="defaultEngine">
+            <option value="bing">必应 Bing</option>
+            <option value="google">Google</option>
+            <option value="baidu">百度</option>
+            <option value="sogou">搜狗</option>
+            <option value="so360">360 搜索</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+          </select>
+        </div>
+      </div>
+      <p class="sheet-hint">推广参数由管理员在管理后台统一配置，普通用户只能切换搜索引擎，没有编辑入口。</p>
+    </section>
+
+    <section class="sheet-section">
+      <h3>我的收藏</h3>
+      <div class="group">
+        <div id="favManageList"></div>
+        <button class="add-row" id="addFavFromSettings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>添加收藏</span>
+        </button>
+      </div>
+    </section>
+
+    <p class="sheet-footnote">未登录时设置保存在当前浏览器（localStorage），各子域名独立；登录后自动同步。</p>
+  </div>
+</dialog>
+
+<dialog class="sheet sheet-sm" id="accountDialog" aria-labelledby="accountTitle">
+  <div class="sheet-head center">
+    <button type="button" class="btn btn-plain" id="closeAccount">关闭</button>
+    <h2 id="accountTitle">账户与同步</h2>
+    <span style="width:52px" aria-hidden="true"></span>
+  </div>
+  <div class="sheet-body">
+    <div id="accountLoggedOut">
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="loginUser">用户名</label>
+          <input class="field" id="loginUser" name="username" type="text" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="loginPass">密码</label>
+          <input class="field" id="loginPass" name="password" type="password" maxlength="256" autocomplete="current-password" required>
+        </div>
+        <p class="form-error" id="loginError" role="alert" hidden></p>
+        <button class="btn btn-strong" id="loginBtn" type="submit" style="background:var(--accent-fill);color:#ffffff">登录并同步</button>
+      </form>
+      <p class="sheet-hint" id="syncAvailabilityHint" style="margin-top:14px">登录后可跨子域名、跨设备同步导航设置。账号由站点管理员在服务器上创建。</p>
+      <p class="sheet-hint" style="margin-top:10px">管理员启用了每日轮换密码时，请先打开 <a href="/api/nav/passgen" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:underline">每日密码生成页</a>，按当前规则生成当天密码（默认无需种子）后再登录。</p>
+    </div>
+    <div id="accountLoggedIn" hidden>
+      <div class="account-card">
+        <span class="account-avatar-lg" id="accountAvatarLg" aria-hidden="true">我</span>
+        <span class="account-meta"><strong id="accountUserTitle">—</strong><span id="accountSyncState">已登录</span></span>
+      </div>
+      <div class="account-actions" style="margin-top:14px">
+        <button class="btn btn-secondary" id="syncNowBtn" type="button">立即同步</button>
+        <button class="btn btn-danger" id="logoutBtn" type="button">退出登录</button>
+      </div>
+      <a class="btn btn-secondary" id="adminLink" href="/api/nav/admin" target="_blank" rel="noopener" style="margin-top:10px;width:100%" hidden>打开管理后台</a>
+      <p class="sheet-hint" style="margin-top:14px">设置以最近一次修改为准；退出后当前设置仍保留在本机。</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="sheet sheet-sm" id="favDialog" aria-labelledby="favDialogTitle">
+  <div class="sheet-head center">
+    <button type="button" class="btn btn-plain" id="cancelFav">取消</button>
+    <h2 id="favDialogTitle">添加收藏</h2>
+    <button type="submit" form="favForm" class="btn btn-plain btn-strong">保存</button>
+  </div>
+  <form id="favForm" class="sheet-body fav-form" novalidate>
+    <div class="field-group">
+      <label class="field-label" for="favName">名称</label>
+      <input class="field" id="favName" type="text" maxlength="24" required autocomplete="off" placeholder="例如：GitHub">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="favUrl">链接</label>
+      <input class="field" id="favUrl" type="url" inputmode="url" required autocomplete="off" placeholder="https://example.com">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="favDesc">描述（可选）</label>
+      <input class="field" id="favDesc" type="text" maxlength="60" autocomplete="off" placeholder="一句话说明">
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="favIcon">图标（可选）</label>
+      <input class="field" id="favIcon" type="text" maxlength="500" autocomplete="off" placeholder="留空用首字，或填 emoji / 图片链接">
+    </div>
+    <p class="form-error" id="favError" role="alert" hidden></p>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>window.__NAV__ = __NAV_JSON__; window.__POEMS__ = __POEMS_JSON__;</script>
+<script>
+(function () {
+  'use strict';
+
+  var NAV = Array.isArray(window.__NAV__) ? window.__NAV__ : [];
+  var root = document.documentElement;
+
+  /* 中国传统色配色：每组 5 个颜料色值 + 浅/深色纸底 */
+  var PALETTES = {
+    '石青': { colors: [['石青', '#2E5E7C'], ['石绿', '#5D927F'], ['三青', '#8FB6C4'], ['赭石', '#9E6A4B'], ['月白', '#E8EFEE']], paperLight: '#eef3f3', paperDark: '#0c1416' },
+    '松花': { colors: [['松花', '#A8BE82'], ['石绿', '#6D9C80'], ['花青', '#3E6474'], ['赭石', '#A37655'], ['米白', '#EEF2E8']], paperLight: '#f0f3eb', paperDark: '#101410' },
+    '竹月': { colors: [['竹青', '#5E8C77'], ['月白', '#CBDCE2'], ['花青', '#3A6274'], ['藤黄', '#D5B45E'], ['米白', '#EBF2F0']], paperLight: '#edf3f1', paperDark: '#0d1414' },
+    '黛蓝': { colors: [['黛蓝', '#3B5572'], ['花青', '#2B4A63'], ['三青', '#9AB9CC'], ['藤黄', '#D2B16A'], ['月白', '#E7EDF3']], paperLight: '#eef1f6', paperDark: '#0d1118' },
+    '山茶': { colors: [['山茶红', '#B8514C'], ['曙红', '#DD7C72'], ['汁绿', '#7E9D75'], ['赭石', '#9B6A4C'], ['米白', '#F5EDEA']], paperLight: '#f5efee', paperDark: '#171011' },
+    '藕荷': { colors: [['藕荷', '#B79CC3'], ['曙红', '#DB8B9E'], ['花青', '#506B86'], ['汁绿', '#86A58B'], ['月白', '#F0ECF3']], paperLight: '#f4eff5', paperDark: '#151018' },
+    '秋香': { colors: [['秋香', '#BFA267'], ['赭石', '#97603F'], ['赭黄', '#D4B77A'], ['墨', '#35342D'], ['米白', '#F1EAD9']], paperLight: '#f5f1e8', paperDark: '#15130e' },
+    '杏黄': { colors: [['杏黄', '#E2B46F'], ['藤黄', '#D5A23F'], ['朱磦', '#C8774D'], ['赭石', '#9A6748'], ['米白', '#F6ECDC']], paperLight: '#f7f1e7', paperDark: '#17120c' },
+    '月白': { colors: [['月白', '#D2E1E8'], ['湖蓝', '#7BA6B9'], ['花青', '#3D6078'], ['淡墨', '#6F7C84'], ['白', '#F6F8F7']], paperLight: '#f0f3f4', paperDark: '#101416' },
+    '水墨': { colors: [['墨', '#2A2F2F'], ['淡墨', '#6C787A'], ['花青', '#3D5B68'], ['赭石', '#96715A'], ['宣纸', '#ECE8DF']], paperLight: '#f1eee7', paperDark: '#111211' },
+    '桃花': { colors: [['桃花', '#DE8E96'], ['曙红', '#CF6B75'], ['胭脂', '#AE4861'], ['汁绿', '#84A87E'], ['月白', '#F4E9E7']], paperLight: '#f7efee', paperDark: '#181011' },
+    '朱砂': { colors: [['朱砂', '#BD463C'], ['朱磦', '#DD7B52'], ['胭脂', '#A83B52'], ['墨', '#302D2C'], ['米白', '#F3EBE2']], paperLight: '#f6efea', paperDark: '#17100e' },
+    '赭石': { colors: [['赭石', '#996343'], ['赭黄', '#C99B63'], ['藤黄', '#D4AE55'], ['墨', '#332F2A'], ['米色', '#F3EDE1']], paperLight: '#f5efe5', paperDark: '#16120d' },
+    '留白': { colors: [['雪白', '#F4F7F6'], ['淡墨', '#88969B'], ['花青', '#456777'], ['胭脂', '#B65C68'], ['银灰', '#CFD9DA']], paperLight: '#f3f7f6', paperDark: '#0e1415' },
+    '藤黄': { colors: [['藤黄', '#D4A030'], ['杏黄', '#E7BF7C'], ['朱磦', '#C46E44'], ['墨', '#322E26'], ['米白', '#F4EAD3']], paperLight: '#f7f1e3', paperDark: '#17130c' }
+  };
+
+  var POEMS = Array.isArray(window.__POEMS__) ? window.__POEMS__ : [];
+
+  var ENGINES = {
+    bing: { name: '必应', base: 'https://www.bing.com/search', param: 'q', placeholder: 'form=…' },
+    google: { name: 'Google', base: 'https://www.google.com/search', param: 'q', placeholder: 'client=…' },
+    baidu: { name: '百度', base: 'https://www.baidu.com/s', param: 'wd', placeholder: 'tn=…' },
+    sogou: { name: '搜狗', base: 'https://www.sogou.com/web', param: 'query', placeholder: 'sourceid=…' },
+    so360: { name: '360', base: 'https://www.so.com/s', param: 'q', placeholder: 'src=…&ls=…' },
+    duckduckgo: { name: 'DuckDuckGo', base: 'https://duckduckgo.com/', param: 'q', placeholder: 't=…' }
+  };
+  var ENGINE_ORDER = ['bing', 'google', 'baidu', 'sogou', 'so360', 'duckduckgo'];
+  var CATEGORY_LABELS = {
+    a: '动画', b: '漫画', c: '游戏', d: '文学', e: '原创', f: '网络',
+    g: '其他', h: '影视', i: '诗词', j: '音乐', k: '哲学', l: '抖机灵'
+  };
+  var CATEGORY_THEME = {
+    a: ['桃花', 'blossom'], b: ['竹月', 'bamboo'], c: ['石青', 'mountain'], d: ['秋香', 'autumn'],
+    e: ['松花', 'spring'], f: ['藕荷', 'willow'], g: ['月白', 'moon'], h: ['山茶', 'rain'],
+    i: ['水墨', 'river'], j: ['黛蓝', 'river'], k: ['水墨', 'moon'], l: ['杏黄', 'lotus']
+  };
+  var SCENE_TAG = {
+    mountain: '山水', river: '江河', bamboo: '翠竹', blossom: '花木', lotus: '荷花',
+    moon: '明月', snow: '冰雪', waterfall: '瀑布', willow: '杨柳', rain: '烟雨',
+    autumn: '秋色', spring: '春光'
+  };
+  var WALLHAVEN_QUERY = {
+    mountain: 'mountain landscape', river: 'river landscape', bamboo: 'bamboo forest',
+    blossom: 'cherry blossom', lotus: 'lotus flower', moon: 'moon night', snow: 'snow landscape',
+    waterfall: 'waterfall', willow: 'willow tree', rain: 'rain', autumn: 'autumn leaves', spring: 'spring flowers'
+  };
+  var WALLPAPER_PROVIDERS = ['auto', 'bing', 'wallhaven', 'nekos', 'custom', 'scene'];
+  var DEFAULT_SITE_CONFIG = {
+    engines: {
+      bing: { enabled: true, promo: '' }, google: { enabled: true, promo: '' }, baidu: { enabled: true, promo: '' },
+      sogou: { enabled: true, promo: '' }, so360: { enabled: true, promo: '' }, duckduckgo: { enabled: true, promo: '' }
+    },
+    defaultEngine: 'bing',
+    sentence: { provider: 'corpus', endpoint: 'https://v1.hitokoto.cn/', categories: ['i'], minLength: 0, maxLength: 60, hasToken: false },
+    wallpapers: []
+  };
+  function clonePlain(obj) { try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return null; } }
+  function normalizeSiteConfig(raw) {
+    var out = clonePlain(DEFAULT_SITE_CONFIG);
+    if (!raw || typeof raw !== 'object') return out;
+    var eng = raw.engines && typeof raw.engines === 'object' ? raw.engines : {};
+    ENGINE_ORDER.forEach(function (id) {
+      var src = eng[id] && typeof eng[id] === 'object' ? eng[id] : {};
+      out.engines[id] = { enabled: src.enabled !== false, promo: String(src.promo || '').trim().replace(/^[?&]+/, '').slice(0, 300) };
+    });
+    if (!ENGINE_ORDER.some(function (id) { return out.engines[id].enabled; })) out.engines.bing.enabled = true;
+    var de = String(raw.defaultEngine || 'bing');
+    if (!ENGINES[de] || !out.engines[de].enabled) de = (ENGINE_ORDER.filter(function (id) { return out.engines[id].enabled; })[0] || 'bing');
+    out.defaultEngine = de;
+    var s = raw.sentence && typeof raw.sentence === 'object' ? raw.sentence : {};
+    var provider = ['builtin', 'corpus', 'hitokoto', 'jinrishici', 'custom'].indexOf(s.provider) >= 0 ? s.provider : 'corpus';
+    var cats = Array.isArray(s.categories) ? s.categories.filter(function (c) { return CATEGORY_LABELS[c]; }) : ['i'];
+    if (provider === 'hitokoto' && !cats.length) cats = ['i'];
+    out.sentence = {
+      provider: provider,
+      endpoint: String(s.endpoint || ''),
+      categories: cats,
+      minLength: Number(s.minLength) || 0,
+      maxLength: Number(s.maxLength) || 60,
+      hasToken: !!s.hasToken
+    };
+    out.wallpapers = Array.isArray(raw.wallpapers) ? raw.wallpapers.filter(function (w) { return w && typeof w === 'object'; }).map(function (w) {
+      return {
+        id: String(w.id || 'wall-' + Math.random().toString(36).slice(2, 7)),
+        name: String(w.name || '壁纸').slice(0, 60),
+        category: CATEGORY_LABELS[w.category] ? w.category : '*',
+        tags: Array.isArray(w.tags) ? w.tags.map(function (t) { return String(t || '').replace(/\s+/g, '').slice(0, 20); }).filter(Boolean).slice(0, 12) : [],
+        type: w.type === 'bing' ? 'bing' : 'url',
+        urls: Array.isArray(w.urls) ? w.urls.filter(function (u) { return typeof u === 'string' && /^https?:\/\//i.test(u); }).slice(0, 20) : [],
+        enabled: w.enabled !== false
+      };
+    }) : [];
+    return out;
+  }
+
+  /* ---------- 中国画配色与程序化场景 ---------- */
+  function paletteByName(name) { return PALETTES[name] || PALETTES['松花']; }
+  function hexToRgb(hex) {
+    var h = String(hex || '#000').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map(function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); }).join('').toUpperCase();
+  }
+  function mixHex(a, b, t) {
+    var A = hexToRgb(a), B = hexToRgb(b);
+    return rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+  }
+  function buildTheme(pal, dark) {
+    var raw = pal.colors.map(function (c) { return c[1]; });
+    var paper = dark ? pal.paperDark : pal.paperLight;
+    return {
+      dark: dark, paper: paper,
+      main: mixHex(raw[0], paper, dark ? 0.1 : 0.02),
+      second: mixHex(raw[1], paper, dark ? 0.32 : 0.1),
+      light: mixHex(raw[2], paper, dark ? 0.52 : 0.22),
+      accent: mixHex(raw[3], paper, dark ? 0.08 : 0.05),
+      white: dark ? raw[4] : '#ffffff',
+      ink: dark ? '#e9ecec' : '#232828',
+      branch: dark ? mixHex(raw[3], paper, 0.3) : mixHex(raw[3], '#2b2520', 0.4)
+    };
+  }
+  function seedRand(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  var MOTIF_PATTERNS = {
+    moon: /月|婵娟/, sun: /日|夕阳|残阳|落霞|落日/, boat: /舟|帆|船|渔|渡/,
+    birds: /鸟|鹤|鹜|莺|燕|鹭|雁|鸦|乌|鹊|蝉/, petals: /花|梅|桃|杏|梨|菊|荷|莲|落花/,
+    snow: /雪|霜|冰/, rain: /雨/, leaves: /枫|落木|叶|秋/, bamboo: /竹/,
+    willow: /柳|杨/, mountains: /山|峰|岭|岩|壑/, waterfall: /瀑布|飞流/,
+    water: /江|河|湖|潭|溪|潮|水|流|海|池|泉/
+  };
+  function motifsFor(p) {
+    var text = (p.q || '') + (p.t || ''), m = {};
+    for (var k in MOTIF_PATTERNS) if (MOTIF_PATTERNS[k].test(text)) m[k] = true;
+    return m;
+  }
+  function sceneDefs(t) {
+    var glow = t.dark ? t.light : t.white;
+    return '<defs>' +
+      '<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="' + glow + '" stop-opacity=".9"/><stop offset="100%" stop-color="' + glow + '" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + t.light + '" stop-opacity=".38"/><stop offset="100%" stop-color="' + t.paper + '" stop-opacity=".04"/></linearGradient>' +
+      '<linearGradient id="fallGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + (t.dark ? '#dfeef2' : t.white) + '" stop-opacity=".15"/><stop offset="35%" stop-color="' + (t.dark ? '#e8f3f5' : '#ffffff') + '" stop-opacity=".92"/><stop offset="100%" stop-color="' + (t.dark ? '#a9c9d0' : t.light) + '" stop-opacity=".22"/></linearGradient>' +
+      '<linearGradient id="mistGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="' + t.paper + '" stop-opacity="0"/><stop offset="45%" stop-color="' + t.paper + '" stop-opacity=".82"/><stop offset="100%" stop-color="' + t.paper + '" stop-opacity="0"/></linearGradient>' +
+      '</defs>';
+  }
+  function mountainRange(t, rng, baseY, peakH, fill, opacity, cls, segments) {
+    var n = segments || 5, step = 1560 / n, pts = [];
+    for (var i = 0; i <= n; i++) {
+      var px = -60 + i * step + (i > 0 && i < n ? (rng() - .5) * step * .3 : 0);
+      var py = baseY - (i % 2 === 0 ? peakH * (.5 + rng() * .45) : peakH * (.08 + rng() * .22));
+      pts.push([px, py]);
+    }
+    var d = 'M' + pts[0][0].toFixed(0) + ' ' + pts[0][1].toFixed(0);
+    for (var j = 1; j < pts.length; j++) {
+      var a = pts[j - 1], b = pts[j];
+      var cxp = (a[0] + b[0]) / 2, cyp = Math.min(a[1], b[1]) - peakH * .2;
+      d += ' Q' + cxp.toFixed(0) + ' ' + cyp.toFixed(0) + ' ' + b[0].toFixed(0) + ' ' + b[1].toFixed(0);
+    }
+    d += ' L1560 780 L-80 780 Z';
+    return '<path class="' + (cls || '') + '" d="' + d + '" fill="' + fill + '" opacity="' + opacity + '"/>';
+  }
+  function orb(t, cx, cy, r, kind, opacity) {
+    var color = kind === 'moon' ? (t.dark ? '#f4f3ea' : '#fffdf4') : (t.dark ? '#eccb9c' : '#e9b878');
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 3.2).toFixed(0) + '" fill="url(#glow)" opacity="' + (t.dark ? .32 : .5) + '"/>' +
+      '<circle class="floaty" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + color + '" opacity="' + (opacity || .88) + '"/>';
+  }
+  function mist(t, x, y, w, h, opacity) {
+    return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + w + '" ry="' + h + '" fill="url(#mistGrad)" opacity="' + (opacity || .65) + '"/>';
+  }
+  function water(t, y, opacity) {
+    return '<rect x="0" y="' + y + '" width="1440" height="' + (720 - y) + '" fill="url(#waterGrad)" opacity="' + (opacity || 1) + '"/>' +
+      '<path d="M0 ' + y + ' Q360 ' + (y - 8) + ' 720 ' + y + ' T1440 ' + y + ' L1440 740 L0 740Z" fill="' + t.light + '" opacity=".28"/>';
+  }
+  function ripples(t, rng, y0, y1, count, opacity) {
+    var s = '';
+    for (var i = 0; i < count; i++) {
+      var y = y0 + (y1 - y0) * (i + rng()) / count;
+      var x = rng() * 1300 + 70, w = 40 + rng() * 130;
+      s += '<path d="M' + (x - w / 2).toFixed(0) + ' ' + y.toFixed(0) + ' Q' + x.toFixed(0) + ' ' + (y - 4 + rng() * 8).toFixed(0) + ' ' + (x + w / 2).toFixed(0) + ' ' + y.toFixed(0) + '" fill="none" stroke="' + (t.dark ? t.light : t.second) + '" stroke-width="' + (1 + rng() * 1.4).toFixed(1) + '" stroke-linecap="round" opacity="' + (opacity * (.4 + rng() * .6)).toFixed(2) + '" class="shimmer" style="animation-delay:-' + (rng() * 6).toFixed(1) + 's"/>';
+    }
+    return s;
+  }
+  function boat(t, x, y, s, flip) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -s : s) + ' ' + s + ')" opacity=".88">' +
+      '<path d="M-56 0 Q0 28 56 0 L42 22 Q0 32 -42 22Z" fill="' + t.main + '"/>' +
+      '<path d="M-4 -2 L-4 -48 Q30 -36 34 -6Z" fill="' + t.second + '" opacity=".82"/>' +
+      '<path d="M0 -66 L0 -2" stroke="' + t.accent + '" stroke-width="2.2"/>' +
+      '<circle cx="-28" cy="-6" r="4.2" fill="' + t.accent + '"/></g>';
+  }
+  function birds(t, x, y, n, s) {
+    var out = '', rng = seedRand(Math.round(x * 7 + y * 3)), i;
+    for (i = 0; i < n; i++) {
+      var bx = x + (i - (n - 1) / 2) * 30 * s + (rng() - .5) * 16 * s;
+      var by = y - Math.abs(i - (n - 1) / 2) * 10 * s + (rng() - .5) * 12 * s;
+      var k = (.7 + rng() * .5) * s;
+      out += '<path d="M' + (bx - 10 * k).toFixed(1) + ' ' + by.toFixed(1) + ' Q' + (bx - 4 * k).toFixed(1) + ' ' + (by - 6 * k).toFixed(1) + ' ' + bx.toFixed(1) + ' ' + (by - 1 * k).toFixed(1) + ' Q' + (bx + 4 * k).toFixed(1) + ' ' + (by - 6 * k).toFixed(1) + ' ' + (bx + 10 * k).toFixed(1) + ' ' + by.toFixed(1) + '" fill="none" stroke="' + t.ink + '" stroke-width="' + (1.6 * s).toFixed(1) + '" stroke-linecap="round" opacity=".46"/>';
+    }
+    return '<g class="floaty">' + out + '</g>';
+  }
+  function pine(t, x, y, s) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" opacity=".78">' +
+      '<path d="M0 0 L0 -46" stroke="' + t.accent + '" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M0 -56 L-22 -26 L-10 -28 L-28 -8 L-11 -11 L-34 10 L34 10 L11 -11 L28 -8 L10 -28 L22 -26Z" fill="' + t.main + '" opacity=".88"/></g>';
+  }
+  function branchColor(t) { return t.branch; }
+  function petals(t, rng, n, color) {
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      var x = rng() * 1440, y = 130 + rng() * 390, r = 3 + rng() * 4;
+      out += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + r.toFixed(1) + '" ry="' + (r * .55).toFixed(1) + '" fill="' + color + '" opacity="' + (.35 + rng() * .3).toFixed(2) + '" transform="rotate(' + (rng() * 180).toFixed(0) + ' ' + x.toFixed(0) + ' ' + y.toFixed(0) + ')" class="floaty" style="animation-delay:-' + (rng() * 8).toFixed(1) + 's"/>';
+    }
+    return out;
+  }
+  function fallingLeaves(t, rng, n) {
+    var cols = t.dark ? [t.main, t.accent, t.light] : [t.main, t.accent, t.second], out = '';
+    for (var i = 0; i < n; i++) {
+      var x = rng() * 1440, y = 120 + rng() * 400, r = 4 + rng() * 5;
+      out += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + r.toFixed(1) + '" ry="' + (r * .45).toFixed(1) + '" fill="' + cols[i % 3] + '" opacity="' + (.32 + rng() * .3).toFixed(2) + '" transform="rotate(' + (-70 + rng() * 140).toFixed(0) + ' ' + x.toFixed(0) + ' ' + y.toFixed(0) + ')" class="floaty" style="animation-delay:-' + (rng() * 8).toFixed(1) + 's"/>';
+    }
+    return out;
+  }
+  function snowflakes(t, rng, n) {
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      var x = rng() * 1440, y = 50 + rng() * 520, r = 1.4 + rng() * 3.2;
+      out += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r.toFixed(1) + '" fill="#ffffff" opacity="' + (.45 + rng() * .45).toFixed(2) + '" stroke="' + (t.dark ? 'rgba(255,255,255,.3)' : t.light) + '" stroke-width=".6" class="floaty" style="animation-delay:-' + (rng() * 7).toFixed(1) + 's"/>';
+    }
+    return out;
+  }
+  function rain(t, rng, n) {
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      var x = rng() * 1600 - 80, y = rng() * 380, len = 22 + rng() * 42;
+      out += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' l-' + (len * .22).toFixed(0) + ' ' + len.toFixed(0) + '" stroke="' + (t.dark ? t.light : t.second) + '" stroke-width="1.2" stroke-linecap="round" opacity="' + (.14 + rng() * .22).toFixed(2) + '"/>';
+    }
+    return '<g>' + out + '</g>';
+  }
+  function bambooLeaves(t, x, y, side, s, color) {
+    var out = '';
+    for (var i = 0; i < 3; i++) {
+      out += '<path d="M0 0 C18 -9 42 -8 60 1 C40 7 18 7 0 0Z" fill="' + color + '" opacity=".72" transform="translate(' + x.toFixed(0) + ' ' + y.toFixed(0) + ') scale(' + (side * s) + ' ' + s + ') rotate(' + (-25 + i * 22) + ')"/>';
+    }
+    return out;
+  }
+  function bambooStalk(t, x, baseY, h, lean, rng, color) {
+    var topX = x + lean, s = '';
+    s += '<path d="M' + x + ' ' + baseY + ' Q' + (x + lean * .3).toFixed(0) + ' ' + (baseY - h * .5).toFixed(0) + ' ' + topX + ' ' + (baseY - h) + '" fill="none" stroke="' + color + '" stroke-width="' + (5 + rng() * 3).toFixed(1) + '" stroke-linecap="round" opacity=".8"/>';
+    for (var i = 1; i < 6; i++) {
+      var yy = baseY - h * i / 6, xx = x + lean * (i / 6);
+      s += '<path d="M' + (xx - 5).toFixed(0) + ' ' + yy.toFixed(0) + ' L' + (xx + 5).toFixed(0) + ' ' + yy.toFixed(0) + '" stroke="' + t.paper + '" stroke-width="1.6" opacity=".55"/>';
+    }
+    for (var j = 0; j < 5; j++) {
+      var yy2 = baseY - h * (.35 + rng() * .6), xx2 = x + lean * ((baseY - yy2) / h), side = rng() > .5 ? 1 : -1;
+      s += bambooLeaves(t, xx2, yy2, side, .75 + rng() * .5, color);
+    }
+    return s;
+  }
+  function blossomFlower(t, x, y, r, rng, color) {
+    var c = color || (rng() > .5 ? t.main : t.second), out = '';
+    for (var i = 0; i < 5; i++) {
+      var a = (i * 72 - 90) * Math.PI / 180;
+      var px = x + Math.cos(a) * r * .62, py = y + Math.sin(a) * r * .62;
+      out += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (r * .5).toFixed(1) + '" fill="' + c + '" opacity=".84"/>';
+    }
+    out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r * .24).toFixed(1) + '" fill="' + t.accent + '" opacity=".92"/>';
+    return out;
+  }
+  function blossomBranch(t, rng, x0, y0, x1, y1, width, color, count, flowerColor) {
+    var path = 'M' + x0 + ' ' + y0 + ' Q' + ((x0 + x1) / 2 + (rng() - .5) * 120).toFixed(0) + ' ' + ((y0 + y1) / 2 - 90).toFixed(0) + ' ' + x1 + ' ' + y1;
+    var out = '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="' + width + '" stroke-linecap="round" opacity=".62"/>';
+    for (var i = 0; i < 3; i++) {
+      var f = .32 + i * .22;
+      var tx = x0 + (x1 - x0) * f, ty = y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * 40;
+      var ex = tx + (x1 > x0 ? -1 : 1) * (18 + rng() * 36), ey = ty - 22 - rng() * 42;
+      out += '<path d="M' + tx.toFixed(0) + ' ' + ty.toFixed(0) + ' Q' + ((tx + ex) / 2).toFixed(0) + ' ' + (ty - 22).toFixed(0) + ' ' + ex.toFixed(0) + ' ' + ey.toFixed(0) + '" fill="none" stroke="' + color + '" stroke-width="' + (width * .45).toFixed(1) + '" stroke-linecap="round" opacity=".5"/>';
+      var per = Math.max(2, Math.ceil(count / 4));
+      for (var j = 0; j < per; j++) {
+        var q = (j + .5) / per;
+        out += blossomFlower(t, tx + (ex - tx) * q, ty + (ey - ty) * q + (rng() - .5) * 10, 7 + rng() * 6, rng, flowerColor);
+      }
+    }
+    for (var k = 0; k < count; k++) {
+      var g = .2 + rng() * .75;
+      var bx = x0 + (x1 - x0) * g, by = y0 + (y1 - y0) * g - Math.sin(g * Math.PI) * 42 + (rng() - .5) * 20;
+      out += blossomFlower(t, bx, by, 8 + rng() * 7, rng, flowerColor);
+    }
+    return out;
+  }
+  function lotus(t, rng, count) {
+    var out = '', flower = t.dark ? '#c98693' : '#e3a1ac';
+    for (var i = 0; i < count; i++) {
+      var x = 150 + rng() * 1140, ly = 500 + rng() * 120, rx = 38 + rng() * 54, ry = 11 + rng() * 12;
+      out += '<path d="M' + x.toFixed(0) + ' ' + ly.toFixed(0) + ' L' + (x - 8).toFixed(0) + ' ' + (ly + 70).toFixed(0) + '" stroke="' + t.second + '" stroke-width="2" opacity=".42"/>';
+      out += '<ellipse cx="' + x.toFixed(0) + '" cy="' + ly.toFixed(0) + '" rx="' + rx.toFixed(0) + '" ry="' + ry.toFixed(0) + '" fill="' + (i % 2 ? t.main : t.second) + '" opacity="' + (.42 + rng() * .28).toFixed(2) + '"/>';
+      if (i < count - 4) {
+        var fx = x + rx * .3, fy = ly - 26 - rng() * 22;
+        out += '<g opacity=".86"><path d="M' + fx.toFixed(0) + ' ' + fy.toFixed(0) + ' C' + (fx - 18).toFixed(0) + ' ' + (fy - 6).toFixed(0) + ' ' + (fx - 20).toFixed(0) + ' ' + (fy - 28).toFixed(0) + ' ' + fx.toFixed(0) + ' ' + (fy - 38).toFixed(0) + ' C' + (fx + 20).toFixed(0) + ' ' + (fy - 28).toFixed(0) + ' ' + (fx + 18).toFixed(0) + ' ' + (fy - 6).toFixed(0) + ' ' + fx.toFixed(0) + ' ' + fy.toFixed(0) + 'Z" fill="' + flower + '" opacity=".4"/>' +
+          '<path d="M' + fx.toFixed(0) + ' ' + fy.toFixed(0) + ' C' + (fx - 10).toFixed(0) + ' ' + (fy - 2).toFixed(0) + ' ' + (fx - 10).toFixed(0) + ' ' + (fy - 24).toFixed(0) + ' ' + fx.toFixed(0) + ' ' + (fy - 32).toFixed(0) + ' C' + (fx + 10).toFixed(0) + ' ' + (fy - 24).toFixed(0) + ' ' + (fx + 10).toFixed(0) + ' ' + (fy - 2).toFixed(0) + ' ' + fx.toFixed(0) + ' ' + fy.toFixed(0) + 'Z" fill="' + flower + '" opacity=".9"/>' +
+          '<circle cx="' + fx.toFixed(0) + '" cy="' + (fy - 12).toFixed(0) + '" r="4" fill="' + t.accent + '"/></g>';
+      }
+    }
+    return out;
+  }
+
+  function sceneMountain(t, rng, m, p) {
+    var s = '';
+    if (m.sun) s += orb(t, 1120, 235, 42, 'sun', .85);
+    if (m.moon) s += orb(t, 1120, 220, 58, 'moon', .9);
+    s += mountainRange(t, rng, 520, 230, t.light, .5, 'drift-a', 5);
+    s += mountainRange(t, rng, 570, 165, t.second, .5, 'drift-b', 4);
+    s += mist(t, 520, 500, 440, 42, .72);
+    s += mountainRange(t, rng, 650, 150, t.main, .68, 'drift-c', 4);
+    s += '<path d="M-80 720 L-80 630 Q160 555 390 640 Q500 680 610 720Z" fill="' + t.main + '" opacity=".74"/>';
+    s += '<path d="M1520 720 L1520 600 Q1260 560 1070 650 Q970 690 890 720Z" fill="' + t.second + '" opacity=".5"/>';
+    if (m.waterfall) s += '<path d="M700 420 C712 460 706 560 724 650 L676 650 C690 550 684 470 700 420Z" fill="url(#fallGrad)" opacity=".9"/>';
+    if (m.petals) s += petals(t, rng, 14, t.main === t.white ? t.accent : t.main);
+    if (m.leaves) s += fallingLeaves(t, rng, 20);
+    if (m.bamboo) { s += bambooStalk(t, 120, 690, 360, 34, rng, t.main); s += bambooStalk(t, 190, 700, 300, -24, rng, t.second); }
+    else if (!/大漠/.test(p.q + p.t)) { s += pine(t, 185, 664, 1.2); s += pine(t, 275, 652, .85); s += pine(t, 1280, 670, 1.05); }
+    if (m.birds) s += birds(t, 760, 300, 4, 1.1);
+    s += mist(t, 360, 665, 340, 30, .5);
+    return s;
+  }
+  function sceneRiver(t, rng, m, p) {
+    var s = '';
+    if (m.sun) s += orb(t, 1120, 285, 44, 'sun', .86);
+    if (m.moon) s += orb(t, 1090, 220, 58, 'moon', .86);
+    s += mountainRange(t, rng, 480, 105, t.light, .48, 'drift-a', 5);
+    s += mountainRange(t, rng, 505, 78, t.second, .42, 'drift-b', 4);
+    s += water(t, 505, .96);
+    s += ripples(t, rng, 522, 700, 12, .55);
+    if (m.sun) s += '<path d="M1072 520 L1168 520 L1142 690 L1098 690Z" fill="' + t.accent + '" opacity=".16"/>';
+    if (m.moon) s += '<path d="M1058 520 L1122 520 L1110 690 L1070 690Z" fill="' + t.white + '" opacity=".2"/>';
+    s += '<path d="M-80 720 L-80 555 Q140 520 290 610 Q360 660 420 720Z" fill="' + t.main + '" opacity=".72"/>';
+    s += '<path d="M1520 720 L1520 550 Q1310 520 1180 620 Q1120 665 1070 720Z" fill="' + t.second + '" opacity=".48"/>';
+    if (m.boat) s += boat(t, 920, 592, 1.15, false);
+    if (m.bamboo) { s += bambooStalk(t, 120, 690, 340, 38, rng, t.main); s += bambooStalk(t, 185, 700, 290, -24, rng, t.second); }
+    else { s += pine(t, 140, 646, 1.1); s += pine(t, 1310, 658, .9); }
+    if (m.birds) s += birds(t, 760, 300, 5, 1);
+    if (m.petals) s += petals(t, rng, 12, t.main === t.white ? t.accent : t.main);
+    if (m.leaves) s += fallingLeaves(t, rng, 20);
+    s += mist(t, 720, 502, 500, 28, .55);
+    return s;
+  }
+  function sceneMoon(t, rng, m, p) {
+    var s = '';
+    if (t.dark) {
+      s += '<g opacity=".7">';
+      for (var i = 0; i < 22; i++) s += '<circle cx="' + (rng() * 1440).toFixed(0) + '" cy="' + (36 + rng() * 280).toFixed(0) + '" r="' + (1 + rng() * 1.4).toFixed(1) + '" fill="' + t.white + '"/>';
+      s += '</g>';
+    }
+    s += orb(t, 1080, 210, 84, 'moon', .94);
+    s += '<path d="M850 248 Q980 228 1110 246 T1370 240" fill="none" stroke="' + t.paper + '" stroke-width="16" stroke-linecap="round" opacity=".55" class="drift-b"/>';
+    s += '<path d="M790 282 Q930 260 1060 276" fill="none" stroke="' + t.light + '" stroke-width="8" stroke-linecap="round" opacity=".3" class="drift-a"/>';
+    s += mountainRange(t, rng, 555, 100, t.light, .42, 'drift-a', 5);
+    s += water(t, 520, .96);
+    s += ripples(t, rng, 542, 700, 10, .5);
+    s += '<g class="shimmer" fill="' + t.white + '" opacity=".5">';
+    for (var j = 0; j < 6; j++) s += '<ellipse cx="' + (1080 + (rng() - .5) * 20).toFixed(0) + '" cy="' + (544 + j * 24).toFixed(0) + '" rx="' + (38 - j * 4).toFixed(0) + '" ry="4"/>';
+    s += '</g>';
+    if (m.boat) s += boat(t, 760, 600, 1.05, false);
+    if (m.bamboo) { s += bambooStalk(t, 120, 690, 360, 34, rng, t.main); s += bambooStalk(t, 190, 700, 300, -24, rng, t.second); }
+    else { s += pine(t, 150, 674, 1.1); s += pine(t, 1300, 682, .9); }
+    if (m.petals) s += petals(t, rng, 14, t.main === t.white ? t.accent : t.main);
+    if (m.birds) s += birds(t, 620, 312, 4, .95);
+    return s;
+  }
+  function sceneSnow(t, rng, m, p) {
+    var s = '';
+    if (m.sun) s += orb(t, 1110, 235, 40, 'sun', .5);
+    s += mountainRange(t, rng, 510, 195, t.light, .5, 'drift-a', 5);
+    s += '<path d="M-40 475 L180 305 L310 392 L480 255 L640 382 L830 292 L1010 420 L1180 302 L1340 412 L1500 342 L1500 565 L-40 565Z" fill="' + t.paper + '" opacity=".42"/>';
+    s += mountainRange(t, rng, 575, 130, t.second, .4, 'drift-b', 4);
+    if (/江|舟|钓|渔|寒江/.test(p.q + p.t)) {
+      s += water(t, 528, .9);
+      s += ripples(t, rng, 554, 700, 8, .35);
+      s += boat(t, 850, 612, 1.0, false);
+    } else {
+      s += '<path d="M-80 720 L-80 600 Q300 550 600 640 Q900 720 1520 610 L1520 720Z" fill="' + t.second + '" opacity=".34"/>';
+    }
+    if (m.petals || /梅/.test(p.q + p.t)) {
+      s += blossomBranch(t, rng, 1480, 430, 1060, 250, 7, branchColor(t), 15, t.accent);
+    }
+    if (m.snow) s += snowflakes(t, rng, 46);
+    if (m.boat && !/江|舟|钓|渔|寒江/.test(p.q + p.t)) s += boat(t, 920, 640, .9, false);
+    s += mist(t, 460, 652, 420, 34, .55);
+    return s;
+  }
+  function sceneWaterfall(t, rng, m, p) {
+    var s = '';
+    if (m.sun) s += orb(t, 1080, 240, 36, 'sun', .8);
+    s += mountainRange(t, rng, 500, 150, t.light, .42, 'drift-a', 5);
+    s += '<path d="M270 720 L315 350 Q380 292 465 322 L535 382 L655 470 L760 720Z" fill="' + t.second + '" opacity=".48"/>';
+    s += '<path d="M900 720 L985 382 L1105 315 Q1185 302 1220 362 L1265 720Z" fill="' + t.main + '" opacity=".64"/>';
+    s += '<path d="M646 300 C668 280 700 290 722 310 C704 405 690 525 724 682 L624 682 C654 540 640 405 646 300Z" fill="url(#fallGrad)"/>';
+    s += '<path d="M660 322 C680 302 690 322 692 352 C682 452 676 560 694 662" fill="none" stroke="#ffffff" stroke-width="5" opacity=".5" stroke-linecap="round"/>';
+    s += '<path d="M720 332 C710 432 714 542 742 652" fill="none" stroke="' + t.paper + '" stroke-width="4" opacity=".42"/>';
+    s += water(t, 650, 1);
+    s += ripples(t, rng, 670, 710, 8, .5);
+    s += '<ellipse cx="690" cy="678" rx="180" ry="40" fill="' + t.paper + '" opacity=".6"/>';
+    s += mist(t, 700, 642, 320, 46, .68);
+    s += pine(t, 220, 690, 1.3); s += pine(t, 330, 690, .9); s += pine(t, 1170, 680, 1.1); s += pine(t, 1300, 700, 1.2);
+    if (m.birds) s += birds(t, 640, 280, 3, 1.1);
+    return s;
+  }
+  function sceneBamboo(t, rng, m, p) {
+    var s = '';
+    s += mountainRange(t, rng, 540, 120, t.light, .33, 'drift-a', 5);
+    s += mist(t, 720, 560, 520, 42, .65);
+    s += '<path d="M-80 720 L-80 640 Q300 600 620 660 Q980 710 1520 630 L1520 720Z" fill="' + t.second + '" opacity=".33"/>';
+    if (m.water) { s += water(t, 612, .82); s += ripples(t, rng, 628, 700, 7, .38); }
+    var stalks = [[90, 690, 470, 36, 1.0], [190, 700, 420, -28, .9], [280, 695, 360, 22, .8], [1220, 700, 450, -38, .95], [1320, 695, 410, 30, 1.05], [1100, 705, 340, -16, .75]];
+    for (var i = 0; i < stalks.length; i++) {
+      var v = stalks[i];
+      s += bambooStalk(t, v[0], v[1], v[2] * v[4], v[3], rng, i % 2 ? t.main : t.second);
+    }
+    if (m.moon) s += orb(t, 1080, 210, 60, 'moon', .9);
+    if (m.sun) s += orb(t, 1120, 250, 38, 'sun', .8);
+    if (m.petals) s += blossomBranch(t, rng, 560, 480, 360, 350, 5, branchColor(t), 9, null);
+    if (m.birds) s += birds(t, 720, 300, 3, 1);
+    s += '<ellipse cx="720" cy="692" rx="420" ry="46" fill="' + t.paper + '" opacity=".55"/>';
+    return s;
+  }
+  function sceneBlossom(t, rng, m, p) {
+    var s = '';
+    s += mountainRange(t, rng, 550, 95, t.light, .3, 'drift-a', 5);
+    if (m.moon) s += orb(t, 1080, 215, 58, 'moon', .9);
+    if (m.sun) s += orb(t, 1120, 250, 38, 'sun', .85);
+    s += '<path d="M-80 720 L-80 600 Q320 540 700 650 Q1100 720 1520 600 L1520 720Z" fill="' + t.second + '" opacity=".28"/>';
+    var fc = (p.c === '留白') ? t.accent : null;
+    s += blossomBranch(t, rng, 1480, 560, 780, 330, 8, branchColor(t), 20, fc);
+    s += blossomBranch(t, rng, -40, 640, 380, 400, 6, branchColor(t), 14, fc);
+    s += petals(t, rng, 26, t.main === t.white ? t.accent : t.main);
+    if (m.snow) s += snowflakes(t, rng, 24);
+    if (m.birds) s += birds(t, 620, 290, 3, .95);
+    s += mist(t, 720, 592, 520, 38, .5);
+    return s;
+  }
+  function sceneLotus(t, rng, m, p) {
+    var s = '';
+    if (m.sun) s += orb(t, 1140, 230, 42, 'sun', .88);
+    s += mountainRange(t, rng, 500, 70, t.light, .26, 'drift-a', 4);
+    s += water(t, 450, 1);
+    s += ripples(t, rng, 470, 700, 14, .5);
+    s += lotus(t, rng, 11);
+    if (m.boat) s += boat(t, 260, 590, .7, false);
+    if (m.birds) s += birds(t, 580, 290, 3, .9);
+    s += mist(t, 720, 470, 520, 32, .55);
+    return s;
+  }
+  function sceneWillow(t, rng, m, p) {
+    var s = '';
+    s += mountainRange(t, rng, 520, 85, t.light, .34, 'drift-a', 5);
+    s += water(t, 540, .86);
+    s += ripples(t, rng, 560, 700, 10, .45);
+    s += '<path d="M1260 700 Q1230 500 1180 360 Q1160 300 1100 250" fill="none" stroke="' + t.branch + '" stroke-width="14" stroke-linecap="round" opacity=".46"/>';
+    for (var i = 0; i < 10; i++) {
+      var sx = 1120 - i * 12 + (rng() - .5) * 100, sy = 230 + rng() * 40, len = 190 + rng() * 230, sway = (rng() - .5) * 90;
+      s += '<path d="M' + sx.toFixed(0) + ' ' + sy.toFixed(0) + ' Q' + (sx + sway).toFixed(0) + ' ' + (sy + len * .5).toFixed(0) + ' ' + (sx + sway * .4).toFixed(0) + ' ' + (sy + len).toFixed(0) + '" fill="none" stroke="' + t.main + '" stroke-width="2.2" opacity=".52" class="' + (i % 2 ? 'drift-b' : 'drift-a') + '"/>';
+      for (var j = 0; j < 4; j++) {
+        var f = (j + 1) / 5, lx = sx + sway * f * .8, ly = sy + len * f;
+        s += '<ellipse cx="' + (lx + (j % 2 ? 6 : -6)).toFixed(0) + '" cy="' + ly.toFixed(0) + '" rx="6" ry="2.2" fill="' + t.second + '" opacity=".55" transform="rotate(' + (j % 2 ? 55 : -55) + ' ' + lx.toFixed(0) + ' ' + ly.toFixed(0) + ')"/>';
+      }
+    }
+    if (m.birds) s += birds(t, 780, 310, 4, 1);
+    if (m.petals) s += petals(t, rng, 14, t.main === t.white ? t.accent : t.main);
+    s += mist(t, 620, 542, 380, 24, .5);
+    return s;
+  }
+  function sceneRain(t, rng, m, p) {
+    var s = '';
+    s += mountainRange(t, rng, 500, 130, t.light, .36, 'drift-a', 5);
+    s += mountainRange(t, rng, 545, 95, t.second, .33, 'drift-b', 4);
+    s += mist(t, 500, 470, 520, 44, .68);
+    s += mist(t, 1080, 522, 430, 38, .55);
+    s += water(t, 520, .92);
+    s += ripples(t, rng, 546, 700, 11, .45);
+    s += '<path d="M-80 720 L-80 580 Q150 540 330 630 Q390 665 440 720Z" fill="' + t.main + '" opacity=".58"/>';
+    if (m.boat) s += boat(t, 880, 600, 1.0, false);
+    if (m.bamboo) { s += bambooStalk(t, 150, 690, 360, 28, rng, t.main); s += bambooStalk(t, 230, 700, 300, -24, rng, t.second); }
+    else { s += pine(t, 150, 640, 1.0); }
+    if (m.petals) {
+      s += blossomBranch(t, rng, 1500, 560, 1120, 360, 5, branchColor(t), 10, null);
+      s += petals(t, rng, 12, t.main === t.white ? t.accent : t.main);
+    }
+    if (m.birds) s += birds(t, 760, 290, 3, .8);
+    s += rain(t, rng, 90);
+    return s;
+  }
+  function sceneAutumn(t, rng, m, p) {
+    var s = '';
+    if (m.sun) s += orb(t, 1120, 250, 46, 'sun', .88);
+    if (m.moon) s += orb(t, 1090, 220, 58, 'moon', .9);
+    s += mountainRange(t, rng, 510, 185, t.light, .46, 'drift-a', 5);
+    s += mist(t, 470, 490, 430, 38, .62);
+    s += mountainRange(t, rng, 580, 135, t.main, .53, 'drift-b', 4);
+    s += '<path d="M-80 720 L-80 610 Q260 555 560 648 Q850 720 1520 605 L1520 720Z" fill="' + t.second + '" opacity=".42"/>';
+    var leafCols = [t.main, t.accent, t.second];
+    for (var side = 0; side < 2; side++) {
+      var bx = side ? 1480 : -40, ex = side ? 1020 : 420, ey = 330 + rng() * 80;
+      s += '<path d="M' + bx + ' ' + (520 + rng() * 60).toFixed(0) + ' Q' + (side ? 1270 : 170) + ' 400 ' + ex + ' ' + ey.toFixed(0) + '" fill="none" stroke="' + branchColor(t) + '" stroke-width="6" stroke-linecap="round" opacity=".42"/>';
+      for (var i = 0; i < 7; i++) {
+        var f = .25 + rng() * .75, lx = bx + (ex - bx) * f, ly = 520 + (ey - 520) * f - Math.sin(f * Math.PI) * 20 + (rng() - .5) * 46, rr = 7 + rng() * 8;
+        s += '<ellipse cx="' + lx.toFixed(0) + '" cy="' + ly.toFixed(0) + '" rx="' + rr.toFixed(1) + '" ry="' + (rr * .55).toFixed(1) + '" fill="' + leafCols[i % 3] + '" opacity=".68" transform="rotate(' + (-60 + rng() * 120).toFixed(0) + ' ' + lx.toFixed(0) + ' ' + ly.toFixed(0) + ')"/>';
+      }
+    }
+    s += fallingLeaves(t, rng, 26);
+    if (m.boat) s += boat(t, 920, 640, 1.0, false);
+    if (m.birds) s += birds(t, 760, 295, 5, 1.15);
+    if (m.petals) { for (var k = 0; k < 3; k++) s += '<circle cx="' + (240 + k * 38) + '" cy="630" r="11" fill="' + t.accent + '" opacity=".62"/>'; }
+    s += mist(t, 700, 590, 500, 36, .42);
+    return s;
+  }
+  function sceneSpring(t, rng, m, p) {
+    var s = '';
+    if (m.sun) s += orb(t, 1120, 240, 42, 'sun', .85);
+    s += mountainRange(t, rng, 520, 130, t.light, .4, 'drift-a', 5);
+    s += mist(t, 600, 520, 460, 36, .58);
+    s += mountainRange(t, rng, 590, 90, t.second, .38, 'drift-b', 4);
+    s += '<path d="M520 590 C680 560 760 640 920 610 C1080 580 1180 650 1400 630 L1440 720 L360 720 C420 660 420 620 520 590Z" fill="url(#waterGrad)" opacity=".9"/>';
+    s += ripples(t, rng, 630, 700, 8, .4);
+    s += '<path d="M-80 720 L-80 610 Q240 560 480 640 Q720 720 1520 600 L1520 720Z" fill="' + t.second + '" opacity=".32"/>';
+    s += blossomBranch(t, rng, 1480, 570, 890, 330, 8, branchColor(t), 20, null);
+    s += blossomBranch(t, rng, -40, 620, 420, 390, 6, branchColor(t), 13, null);
+    s += petals(t, rng, 22, t.main === t.white ? t.accent : t.main);
+    if (m.birds) s += birds(t, 660, 300, 6, 1.05);
+    s += mist(t, 720, 610, 470, 34, .42);
+    return s;
+  }
+  function buildSceneSvg(p, dark) {
+    var pal = paletteByName(p.c), t = buildTheme(pal, dark);
+    var rng = seedRand(hashStr((p.q || '') + '|' + (p.t || '') + '|' + (p.s || '')));
+    var m = motifsFor(p), body;
+    switch (p.s) {
+      case 'river': body = sceneRiver(t, rng, m, p); break;
+      case 'bamboo': body = sceneBamboo(t, rng, m, p); break;
+      case 'blossom': body = sceneBlossom(t, rng, m, p); break;
+      case 'lotus': body = sceneLotus(t, rng, m, p); break;
+      case 'moon': body = sceneMoon(t, rng, m, p); break;
+      case 'snow': body = sceneSnow(t, rng, m, p); break;
+      case 'waterfall': body = sceneWaterfall(t, rng, m, p); break;
+      case 'willow': body = sceneWillow(t, rng, m, p); break;
+      case 'rain': body = sceneRain(t, rng, m, p); break;
+      case 'autumn': body = sceneAutumn(t, rng, m, p); break;
+      case 'spring': body = sceneSpring(t, rng, m, p); break;
+      default: body = sceneMountain(t, rng, m, p);
+    }
+    return '<svg class="scene-svg" viewBox="0 0 1440 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' + sceneDefs(t) + body + '</svg>';
+  }
+  function renderScene(p, dark) {
+    var el = $('#scene');
+    if (el && p) el.innerHTML = buildSceneSvg(p, dark);
+  }
+
+  var LS_KEY = 'sj_nav_v1';
+  var MAX_LOCAL_CHARS = 3200000;
+  var DEFAULT_PREFS = {
+    view: 'card', poemOn: true, favs: [],
+    bgMode: 'default', photos: [], bgInterval: 60, photoDim: 0.62, bgIndex: 0,
+    wallpaperProvider: 'auto', wallhavenKey: '', nekosCategory: 'neko',
+    customWallpaperUrl: '', customWallpaperKey: '',
+    poemDate: '', poemIndex: -1, engine: 'bing', updatedAt: 0
+  };
+  var API_BASE = /\.szjmhxd\.online$/i.test(location.hostname) && location.hostname !== 'guide.szjmhxd.online'
+    ? 'https://guide.szjmhxd.online/api/nav'
+    : '/api/nav';
+
+  var prefs = loadPrefs();
+  var siteConfig = normalizeSiteConfig(DEFAULT_SITE_CONFIG);
+  var account = { user: null, available: false, checked: false, syncing: false, lastSyncAt: 0, error: '' };
+  var syncTimer = null, syncInFlight = null, syncQueued = false, applyingRemote = false;
+  var currentPoemIndex = -1;
+  var currentPoem = null;
+  var currentSentence = null;
+  var sentenceRequestSeq = 0;
+  var autoWallpaperSeq = 0;
+  var autoWallpaperOn = false;
+  var bingWallpaperCache = null;
+  var toastTimer = null;
+  var rotationTimer = null;
+  var photoRequestSeq = 0;
+  var activePhotoLayer = 0;
+  var editingFavId = null;
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var clockEl = $('#clock'), greetingEl = $('#greeting'), dateEl = $('#dateText');
+  var poemBox = $('#poemBox'), poemText = $('#poemText'), poemMeta = $('#poemMeta'), tradChip = $('#tradChip');
+  var colorName = $('#colorName');
+  var siteGrid = $('#siteGrid'), favGrid = $('#favGrid');
+  var settingsDialog = $('#settingsDialog'), favDialog = $('#favDialog'), accountDialog = $('#accountDialog');
+  var photoA = $('#photoA'), photoB = $('#photoB');
+  var photoListEl = $('#photoList');
+  var toastEl = $('#toast');
+
+  function normalizePrefs(p) {
+    if (!p || typeof p !== 'object') return Object.assign({}, DEFAULT_PREFS, { favs: [], photos: [], engine: 'bing' });
+    var interval = Number(p.bgInterval);
+    var dim = Number(p.photoDim);
+    var at = Number(p.updatedAt);
+    return {
+      view: p.view === 'list' ? 'list' : 'card',
+      poemOn: typeof p.poemOn === 'boolean' ? p.poemOn : true,
+      favs: Array.isArray(p.favs) ? p.favs.filter(function (f) { return f && f.name && f.url; }).map(function (f) {
+        return { id: String(f.id || uid()), name: String(f.name).slice(0, 60), url: String(f.url), desc: String(f.desc || '').slice(0, 120), icon: String(f.icon || '').slice(0, 800) };
+      }) : [],
+      bgMode: p.bgMode === 'photo' ? 'photo' : 'default',
+      photos: Array.isArray(p.photos) ? p.photos.filter(function (x) { return x && x.src && x.id; }).map(function (x) {
+        return { id: String(x.id), kind: x.kind === 'local' ? 'local' : 'url', name: String(x.name || '').slice(0, 120), src: String(x.src) };
+      }) : [],
+      bgInterval: [0, 30, 60, 300].indexOf(interval) >= 0 ? interval : 60,
+      photoDim: isFinite(dim) && dim > 0 ? Math.min(0.8, Math.max(0.58, dim)) : 0.62,
+      bgIndex: Number.isInteger(p.bgIndex) ? p.bgIndex : 0,
+      wallpaperProvider: WALLPAPER_PROVIDERS.indexOf(p.wallpaperProvider) >= 0 ? p.wallpaperProvider : 'auto',
+      wallhavenKey: typeof p.wallhavenKey === 'string' ? p.wallhavenKey.trim().slice(0, 80) : '',
+      nekosCategory: ['neko', 'waifu', 'husbando', 'kitsune'].indexOf(p.nekosCategory) >= 0 ? p.nekosCategory : 'neko',
+      customWallpaperUrl: typeof p.customWallpaperUrl === 'string' ? p.customWallpaperUrl.trim().slice(0, 500) : '',
+      customWallpaperKey: typeof p.customWallpaperKey === 'string' ? p.customWallpaperKey.trim().slice(0, 200) : '',
+      poemDate: typeof p.poemDate === 'string' ? p.poemDate : '',
+      poemIndex: Number.isInteger(p.poemIndex) ? p.poemIndex : -1,
+      engine: ENGINES[p.engine] ? p.engine : 'bing',
+      updatedAt: isFinite(at) && at > 0 ? at : 0
+    };
+  }
+
+  function loadPrefs() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      return normalizePrefs(raw ? JSON.parse(raw) : null);
+    } catch (e) {
+      return normalizePrefs(null);
+    }
+  }
+
+  function persistLocal() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(prefs));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function savePrefs(silent, keepTime) {
+    if (!keepTime) prefs.updatedAt = Date.now();
+    var ok = persistLocal();
+    if (!ok && !silent) showToast('保存失败：浏览器存储空间不足');
+    if (ok && !keepTime && !applyingRemote) schedulePush();
+    return ok;
+  }
+
+  function uid() {
+    return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function firstGrapheme(s) {
+    var str = String(s || '');
+    if (!str) return '';
+    try {
+      if (window.Intl && Intl.Segmenter) {
+        var it = new Intl.Segmenter('zh', { granularity: 'grapheme' }).segment(str)[Symbol.iterator]().next();
+        if (!it.done) return it.value.segment;
+      }
+    } catch (e) {}
+    return Array.from(str)[0] || '';
+  }
+
+  /* ---------- 诗词与配色 ---------- */
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function hashStr(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function prefersDark() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  function applyPalette(name, poem) {
+    var pal = paletteByName(name);
+    var dark = prefersDark();
+    root.style.setProperty('--paper', dark ? pal.paperDark : pal.paperLight);
+    renderScene(poem || currentPoem, dark);
+  }
+
+  function renderPaletteStrip(name) {
+    var el = $('#paletteStrip');
+    if (!el) return;
+    var pal = paletteByName(name);
+    el.innerHTML = pal.colors.map(function (c) {
+      var nm = c[0], hex = c[1].toUpperCase();
+      return '<button type="button" class="swatch" data-copy-hex="' + hex + '" data-copy-name="' + esc(nm) + '" aria-label="复制' + esc(nm) + '色值 ' + hex + '" title="点击复制 ' + hex + '">' +
+        '<span class="swatch-dot" style="--sw:' + hex + '" aria-hidden="true"></span>' +
+        '<span class="swatch-name">' + esc(nm) + '</span><span class="swatch-hex">' + hex + '</span></button>';
+    }).join('');
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function poemSubject(p) {
+    if (!p) return null;
+    var tags = Array.isArray(p.tags) ? p.tags.slice() : [];
+    if (p.s) tags.push(p.s);
+    if (p.s && SCENE_TAG[p.s]) tags.push(SCENE_TAG[p.s]);
+    return { type: p.external ? (p.type || 'i') : 'i', tags: tags, scene: p.s, theme: p.c, text: p.q || '' };
+  }
+
+  function showPoem(index, animate) {
+    if (!POEMS.length) return;
+    var n = POEMS.length;
+    currentPoemIndex = ((index % n) + n) % n;
+    var p = POEMS[currentPoemIndex];
+    currentPoem = p;
+    currentSentence = null;
+    poemText.textContent = p.q;
+    poemMeta.textContent = p.d + ' · ' + p.a + '《' + p.t + '》';
+    tradChip.textContent = p.c;
+    tradChip.title = '中国传统色配色 · ' + p.c;
+    colorName.textContent = paletteByName(p.c).colors[0][0];
+    renderPaletteStrip(p.c);
+    applyPalette(p.c, p);
+    applyExternalWallpaper(poemSubject(p));
+    if (animate) {
+      poemBox.classList.remove('swap');
+      void poemBox.offsetWidth;
+      poemBox.classList.add('swap');
+    }
+  }
+
+  function initBuiltinPoem() {
+    if (!POEMS.length) return;
+    var today = todayKey();
+    var idx;
+    if (prefs.poemDate === today && prefs.poemIndex >= 0 && prefs.poemIndex < POEMS.length) {
+      idx = prefs.poemIndex;
+    } else {
+      idx = hashStr(today) % POEMS.length;
+      prefs.poemDate = today;
+      prefs.poemIndex = idx;
+      savePrefs(true, true);
+    }
+    showPoem(idx, false);
+    applyPoemVisibility();
+  }
+
+  function showExternalSentence(s, animate) {
+    if (!s || !s.text) return;
+    var fallback = CATEGORY_THEME[s.type] || ['松花', 'spring'];
+    var theme = (s.theme && PALETTES[s.theme]) ? s.theme : fallback[0];
+    var scene = (s.scene && WALLHAVEN_QUERY[s.scene]) ? s.scene : fallback[1];
+    var p = {
+      q: s.text, a: s.author || '', t: s.from || '', d: CATEGORY_LABELS[s.type] || '今日诗词',
+      c: theme, s: scene, external: true, type: s.type || 'i', tags: Array.isArray(s.tags) ? s.tags : []
+    };
+    currentPoem = p;
+    currentSentence = s;
+    poemText.textContent = s.text;
+    var meta = [];
+    if (s.source === 'hitokoto') meta.push('一言' + (CATEGORY_LABELS[s.type] ? ' · ' + CATEGORY_LABELS[s.type] : ''));
+    else if (s.source === 'jinrishici') meta.push('今日诗词');
+    else if (s.source === 'corpus') { meta.push('每日诗词'); if (s.dynasty) meta.push(s.dynasty); }
+    else meta.push('每日一句');
+    if (s.author) meta.push(s.author);
+    if (s.from) meta.push('《' + s.from + '》');
+    poemMeta.textContent = meta.join(' · ');
+    poemMeta.title = p.tags.length ? '标签：' + p.tags.join('、') : '';
+    tradChip.textContent = p.c;
+    tradChip.title = '中国传统色配色 · ' + p.c;
+    colorName.textContent = paletteByName(p.c).colors[0][0];
+    renderPaletteStrip(p.c);
+    applyPalette(p.c, p);
+    applyExternalWallpaper(s);
+    if (animate) {
+      poemBox.classList.remove('swap');
+      void poemBox.offsetWidth;
+      poemBox.classList.add('swap');
+    }
+  }
+
+  function fetchDailySentence(animate, manual) {
+    var seq = ++sentenceRequestSeq;
+    var btn = $('#nextPoem');
+    if (btn) btn.disabled = true;
+    var url = '/sentence' + (manual ? '?nonce=' + Date.now() : '');
+    return apiRequest(url).then(function (r) {
+      if (seq !== sentenceRequestSeq) return;
+      if (!r.res.ok || !r.data || !r.data.sentence || !r.data.sentence.text) throw new Error('sentence unavailable');
+      showExternalSentence(r.data.sentence, animate);
+    }).catch(function () {
+      if (seq !== sentenceRequestSeq) return;
+      if (!currentPoem || !currentPoem.external) initBuiltinPoem();
+      if (manual) showToast('每日一句接口暂时不可用，已保留当前内容');
+    }).then(function () {
+      if (seq === sentenceRequestSeq && btn) btn.disabled = false;
+    });
+  }
+
+  function initPoem() {
+    applyPoemVisibility();
+    var provider = (siteConfig.sentence && siteConfig.sentence.provider) || 'builtin';
+    if (provider === 'builtin') {
+      sentenceRequestSeq++;
+      initBuiltinPoem();
+      return;
+    }
+    currentPoem = null;
+    fetchDailySentence(false, false);
+  }
+
+  function nextPoem() {
+    var provider = (siteConfig.sentence && siteConfig.sentence.provider) || 'builtin';
+    if (provider !== 'builtin') { fetchDailySentence(true, true); return; }
+    var idx = (currentPoemIndex + 1) % POEMS.length;
+    prefs.poemDate = todayKey();
+    prefs.poemIndex = idx;
+    savePrefs();
+    showPoem(idx, true);
+  }
+
+  function applyPoemVisibility() {
+    poemBox.hidden = !prefs.poemOn;
+  }
+
+  /* ---------- 搜索引擎与站点配置（推广参数仅管理员可配） ---------- */
+  function engineEnabled(id) { return !!(siteConfig.engines[id] && siteConfig.engines[id].enabled !== false); }
+  function enabledEngineIds() {
+    var ids = ENGINE_ORDER.filter(engineEnabled);
+    return ids.length ? ids : ['bing'];
+  }
+  function effectiveEngineId() {
+    var ids = enabledEngineIds();
+    if (ids.indexOf(prefs.engine) >= 0) return prefs.engine;
+    if (ids.indexOf(siteConfig.defaultEngine) >= 0) return siteConfig.defaultEngine;
+    return ids[0];
+  }
+  function currentEngine() { return ENGINES[effectiveEngineId()] || ENGINES.bing; }
+  function engineOptionsHtml(ids, selected) {
+    return ids.map(function (id) {
+      return '<option value="' + id + '"' + (id === selected ? ' selected' : '') + '>' + esc(ENGINES[id].name) + '</option>';
+    }).join('');
+  }
+  function applyEngineUI() {
+    var ids = enabledEngineIds();
+    var active = effectiveEngineId();
+    var sel = $('#engineSelect');
+    if (sel) { sel.innerHTML = engineOptionsHtml(ids, active); sel.value = active; }
+    var def = $('#defaultEngine');
+    if (def) { def.innerHTML = engineOptionsHtml(ids, active); def.value = active; }
+    var eng = currentEngine();
+    var form = $('#searchForm'), input = $('#searchInput');
+    if (form) form.setAttribute('action', eng.base);
+    if (input) {
+      input.name = eng.param;
+      input.placeholder = '用 ' + eng.name + ' 搜索';
+      input.setAttribute('aria-label', '用' + eng.name + '搜索网页');
+    }
+  }
+  function setEngine(id) {
+    if (!ENGINES[id] || !engineEnabled(id)) return;
+    prefs.engine = id;
+    savePrefs();
+    applyEngineUI();
+  }
+  function buildSearchUrl(q, engineId, promo) {
+    var eng = ENGINES[engineId] || ENGINES.bing;
+    var url = eng.base + '?' + eng.param + '=' + encodeURIComponent(q);
+    var extra = String(promo || '').trim().replace(/^[?&]+/, '');
+    if (extra) url += '&' + extra;
+    return url;
+  }
+  function loadSiteConfig() {
+    return apiRequest('/config').then(function (r) {
+      if (r.res.ok && r.data && r.data.config) {
+        siteConfig = normalizeSiteConfig(r.data.config);
+        applyEngineUI();
+        initPoem();
+        applyBackground(false);
+        return true;
+      }
+      return false;
+    }).catch(function () { return false; });
+  }
+
+  /* ---------- 账户与跨子域名同步 ---------- */
+  function timeAgo(ts) {
+    var d = Date.now() - ts;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    var dt = new Date(ts);
+    return String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+  }
+  function apiRequest(path, options) {
+    options = options || {};
+    var headers = { 'Accept': 'application/json' };
+    var init = { method: options.method || 'GET', headers: headers, credentials: 'include', cache: 'no-store' };
+    if (options.body) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(options.body);
+    }
+    return fetch(API_BASE + path, init).then(function (res) {
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') < 0) return { res: res, data: {} };
+      return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data }; });
+    });
+  }
+  function updateAccountUI() {
+    var btn = $('#accountBtn');
+    if (!btn) return;
+    var logged = !!account.user;
+    var state = logged ? (account.syncing ? 'syncing' : (account.error ? 'error' : 'in')) : 'out';
+    btn.dataset.state = state;
+    var uname = logged ? String(account.user.username || '我') : '';
+    $('#accountAvatar').textContent = logged ? (firstGrapheme(uname).toUpperCase() || '我') : '登';
+    $('#accountName').textContent = logged ? uname : '登录';
+    btn.setAttribute('aria-label', logged ? '账户与同步：' + uname : '登录并同步设置');
+    btn.title = logged ? '账户与同步' : '登录并同步设置';
+    var rowState = $('#accountRowState');
+    if (rowState) rowState.textContent = logged
+      ? uname + (account.syncing ? ' · 同步中' : account.error ? ' · 同步失败' : ' · 已同步')
+      : (account.checked && !account.available ? '同步服务未启用 · 仅本机' : '未登录 · 仅本机');
+    var foot = $('#footSync');
+    if (foot) foot.textContent = logged ? '已登录 ' + uname + ' · 设置跨子域名同步' : '设置仅保存在当前浏览器';
+    var out = $('#accountLoggedOut'), inn = $('#accountLoggedIn');
+    if (out) out.hidden = logged;
+    if (inn) inn.hidden = !logged;
+    if (logged) {
+      $('#accountAvatarLg').textContent = firstGrapheme(uname).toUpperCase() || '我';
+      $('#accountUserTitle').textContent = uname;
+      $('#accountSyncState').textContent = account.syncing ? '正在同步设置…'
+        : account.error ? account.error + '，可点击「立即同步」重试'
+        : account.lastSyncAt ? '已同步 · ' + timeAgo(account.lastSyncAt)
+        : '已登录';
+    }
+    var hint = $('#syncAvailabilityHint');
+    if (hint) hint.textContent = account.checked && !account.available
+      ? '未检测到同步服务（/api/nav）。当前设置仅保存在本机，部署服务器同步接口后即可登录。'
+      : '登录后可跨子域名、跨设备同步导航设置。账号由站点管理员创建。';
+    var adminLink = $('#adminLink');
+    if (adminLink) {
+      var canAdmin = !!(logged && account.user && account.user.isAdmin);
+      adminLink.hidden = !canAdmin;
+      adminLink.href = API_BASE + '/admin';
+    }
+  }
+  function schedulePush() {
+    if (!account.user || applyingRemote) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { pushPrefs(false); }, 700);
+  }
+  function pushPrefs(manual) {
+    if (!account.user) return Promise.resolve(false);
+    if (syncInFlight) { syncQueued = true; return syncInFlight; }
+    account.syncing = true; account.error = ''; updateAccountUI();
+    var payload;
+    try { payload = JSON.parse(JSON.stringify(prefs)); } catch (e) { payload = normalizePrefs(prefs); }
+    var req = apiRequest('/prefs', { method: 'PUT', body: { prefs: payload } }).then(function (r) {
+      if (r.res.status === 401) {
+        account.user = null; account.syncing = false; account.available = true; updateAccountUI();
+        if (manual) showToast('登录已失效，请重新登录');
+        return false;
+      }
+      if (!r.res.ok) throw new Error('HTTP ' + r.res.status);
+      var at = Number(r.data && r.data.updatedAt) || Date.now();
+      prefs.updatedAt = at;
+      persistLocal();
+      account.lastSyncAt = Date.now(); account.syncing = false; account.error = '';
+      updateAccountUI();
+      if (manual) showToast('同步完成');
+      return true;
+    }).catch(function () {
+      account.syncing = false; account.error = '同步失败'; updateAccountUI();
+      if (manual) showToast('同步失败：请检查网络或同步服务');
+      return false;
+    });
+    syncInFlight = req;
+    req.then(function (ok) {
+      syncInFlight = null;
+      if (syncQueued && account.user) { syncQueued = false; return pushPrefs(false); }
+      return ok;
+    });
+    return req;
+  }
+  function applyRemotePrefs(remote, updatedAt) {
+    applyingRemote = true;
+    var incoming = normalizePrefs(remote);
+    incoming.updatedAt = Number(updatedAt) || Number(remote.updatedAt) || Date.now();
+    prefs = incoming;
+    persistLocal();
+    applyView();
+    renderFavs();
+    syncSettings();
+    initPoem();
+    applyEngineUI();
+    applyBackground(false);
+    applyingRemote = false;
+    updateAccountUI();
+  }
+  function adoptSession(data) {
+    var remoteAt = Number(data.updatedAt) || 0, localAt = Number(prefs.updatedAt) || 0;
+    if (data.prefs && typeof data.prefs === 'object' && localAt <= remoteAt) {
+      applyRemotePrefs(data.prefs, remoteAt);
+      return Promise.resolve('remote');
+    }
+    return pushPrefs(false).then(function (ok) { return ok ? 'local' : false; });
+  }
+  function syncNow(manual) {
+    if (!account.user) { openAccountDialog(); return; }
+    account.syncing = true; account.error = ''; updateAccountUI();
+    apiRequest('/me').then(function (r) {
+      if (r.res.status === 401) {
+        account.user = null; account.syncing = false; updateAccountUI();
+        if (manual) showToast('登录已失效，请重新登录');
+        return;
+      }
+      if (!r.res.ok) throw new Error('HTTP ' + r.res.status);
+      account.available = true;
+      return adoptSession(r.data).then(function (mode) {
+        account.syncing = false; account.error = mode ? '' : '同步失败'; account.lastSyncAt = mode ? Date.now() : 0; updateAccountUI();
+        if (manual) showToast(mode ? '同步完成' : '同步失败：请检查网络或同步服务');
+      });
+    }).catch(function () {
+      account.syncing = false; account.error = '同步失败'; updateAccountUI();
+      if (manual) showToast('同步失败：请检查网络或同步服务');
+    });
+  }
+  function checkSession() {
+    return apiRequest('/me').then(function (r) {
+      account.checked = true;
+      if (r.res.status === 401) { account.available = true; account.user = null; updateAccountUI(); return; }
+      if (r.res.ok && r.data && r.data.user) {
+        account.available = true; account.user = r.data.user; account.lastSyncAt = Date.now(); account.error = '';
+        account.syncing = true; updateAccountUI();
+        return adoptSession(r.data).then(function (mode) {
+          account.syncing = false; account.error = mode ? '' : '同步失败'; account.lastSyncAt = mode ? Date.now() : 0; updateAccountUI();
+        });
+      }
+      account.available = false; updateAccountUI();
+    }).catch(function () {
+      account.checked = true; account.available = false; updateAccountUI();
+    });
+  }
+  function showLoginError(msg) {
+    var e = $('#loginError');
+    if (!e) return;
+    e.textContent = msg; e.hidden = false;
+  }
+  function setLoginBusy(busy, label) {
+    var btn = $('#loginBtn');
+    if (btn) { btn.disabled = !!busy; btn.textContent = label || '登录并同步'; }
+  }
+  function submitLogin() {
+    var userInput = $('#loginUser'), passInput = $('#loginPass'), err = $('#loginError');
+    var u = userInput.value.trim(), p = passInput.value;
+    if (err) { err.hidden = true; err.textContent = ''; }
+    if (!u) { showLoginError('请填写用户名'); userInput.focus(); return; }
+    if (!p) { showLoginError('请填写密码'); passInput.focus(); return; }
+    setLoginBusy(true, '登录中…');
+    apiRequest('/login', { method: 'POST', body: { username: u, password: p } }).then(function (r) {
+      if (r.res.status === 401) { showLoginError('用户名或密码不正确'); return false; }
+      if (r.res.status === 429) { showLoginError('尝试次数过多，请稍后再试'); return false; }
+      if (!r.res.ok) { showLoginError('登录失败（' + r.res.status + '），请稍后重试'); return false; }
+      account.available = true; account.checked = true; account.user = r.data.user; account.error = ''; account.lastSyncAt = 0; account.syncing = true;
+      updateAccountUI();
+      return adoptSession(r.data).then(function (mode) {
+        account.syncing = false; account.error = mode ? '' : '同步失败'; account.lastSyncAt = mode ? Date.now() : 0; updateAccountUI();
+        passInput.value = '';
+        if (accountDialog && accountDialog.open) accountDialog.close();
+        showToast(mode === 'remote' ? '已登录，已载入云端设置' : mode === 'local' ? '已登录，本机设置已同步到云端' : '已登录，但云同步失败，设置暂存本机');
+        return true;
+      });
+    }).catch(function () {
+      showLoginError('无法连接同步服务，请检查网络或稍后再试');
+      return false;
+    }).then(function () { setLoginBusy(false, '登录并同步'); });
+  }
+  function setLogoutBusy(busy) {
+    var b = $('#logoutBtn'), s = $('#syncNowBtn');
+    if (b) { b.disabled = !!busy; b.textContent = busy ? '正在退出…' : '退出登录'; }
+    if (s) s.disabled = !!busy;
+  }
+  function logout() {
+    setLogoutBusy(true);
+    apiRequest('/logout', { method: 'POST', body: {} }).catch(function () {}).then(function () {
+      account.user = null; account.error = ''; account.syncing = false; account.lastSyncAt = 0;
+      setLogoutBusy(false); updateAccountUI();
+      if (accountDialog && accountDialog.open) accountDialog.close();
+      showToast('已退出登录，设置仍保留在本机');
+    });
+  }
+  function openAccountDialog() {
+    if (settingsDialog && settingsDialog.open) settingsDialog.close();
+    if (favDialog && favDialog.open) favDialog.close();
+    var err = $('#loginError');
+    if (err) { err.hidden = true; err.textContent = ''; }
+    updateAccountUI();
+    if (accountDialog && !accountDialog.open) accountDialog.showModal();
+    if (!account.user) {
+      setTimeout(function () { var el = $('#loginUser'); if (el && accountDialog && accountDialog.open) el.focus(); }, 50);
+    }
+  }
+
+  /* ---------- 时钟与日期 ---------- */
+  var WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  function tick() {
+    var now = new Date();
+    clockEl.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    var h = now.getHours();
+    greetingEl.textContent = h < 5 ? '夜深了' : h < 9 ? '早上好' : h < 12 ? '上午好' : h < 14 ? '中午好' : h < 18 ? '下午好' : h < 23 ? '晚上好' : '夜深了';
+    dateEl.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日 ' + WEEKDAYS[now.getDay()];
+  }
+
+  /* ---------- 渲染导航与收藏 ---------- */
+  function renderIcon(item, isFav) {
+    if (isFav) {
+      var hue = hashStr(item.name) % 360;
+      var label = String(item.icon || '').trim();
+      var isImg = /^(https?:\/\/|data:image\/)/i.test(label);
+      var glyph = !isImg && label ? firstGrapheme(label) : firstGrapheme(String(item.name).trim() || '☆');
+      var img = isImg ? '<img class="fav-img" src="' + esc(label) + '" alt="" loading="lazy" decoding="async">' : '';
+      return '<span class="site-icon fav-icon" style="--h:' + hue + '"><span class="fav-letter" aria-hidden="true">' + esc(glyph) + '</span>' + img + '</span>';
+    }
+    return '<span class="site-icon"><img class="' + (item.mono ? 'mono' : '') + '" src="' + esc(item.icon) + '" alt="" width="32" height="32" decoding="async"></span>';
+  }
+
+  function siteCard(item, isFav) {
+    var desc = item.desc ? '<span class="site-desc">' + esc(item.desc) + '</span>' : '';
+    return '<a class="site-card" href="' + esc(item.url) + '"' + (isFav ? ' data-fav-id="' + esc(item.id) + '"' : '') + '>' +
+      renderIcon(item, isFav) +
+      '<span class="site-text"><span class="site-name">' + esc(item.name) + '</span>' + desc + '</span>' +
+      '<svg class="site-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg>' +
+      '</a>';
+  }
+
+  function renderSites() {
+    siteGrid.innerHTML = NAV.map(function (item) { return siteCard(item, false); }).join('');
+  }
+
+  function renderFavs() {
+    if (!prefs.favs.length) {
+      favGrid.innerHTML = '<div class="empty-state"><div><strong>还没有自定义收藏</strong><span>把常用网站加进来，下次打开就能直接访问。</span></div>' +
+        '<button type="button" class="btn btn-secondary" data-action="add-fav">添加收藏</button></div>';
+    } else {
+      var addBtn = '<button type="button" class="site-card add-card" data-action="add-fav">' +
+        '<span class="site-icon add-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
+        '<span class="site-text"><span class="site-name">添加收藏</span><span class="site-desc">自定义站点，保存在本机</span></span>' +
+        '</button>';
+      favGrid.innerHTML = prefs.favs.map(function (f) { return siteCard(f, true); }).join('') + addBtn;
+    }
+    renderFavManage();
+  }
+
+  function renderFavManage() {
+    var el = $('#favManageList');
+    if (!prefs.favs.length) {
+      el.innerHTML = '<div class="empty-note">还没有收藏，点下方按钮添加。</div>';
+      return;
+    }
+    el.innerHTML = prefs.favs.map(function (f) {
+      return '<div class="manage-row">' +
+        '<div class="manage-info"><span class="manage-name">' + esc(f.name) + '</span><span class="manage-url">' + esc(f.url) + '</span></div>' +
+        '<div class="manage-actions">' +
+        '<button type="button" class="manage-btn" data-edit-fav="' + esc(f.id) + '" aria-label="编辑 ' + esc(f.name) + '">编辑</button>' +
+        '<button type="button" class="manage-btn danger" data-del-fav="' + esc(f.id) + '" aria-label="删除 ' + esc(f.name) + '">删除</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function applyView() {
+    var view = prefs.view === 'list' ? 'list' : 'card';
+    root.dataset.view = view;
+    $$('[data-view-btn]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.viewBtn === view));
+    });
+  }
+
+  /* ---------- 背景与轮播 ---------- */
+  function photoList() {
+    return (prefs.photos || []).filter(function (p) { return p && p.src; });
+  }
+
+  function setLayerPhoto(el, src) {
+    el.style.backgroundImage = 'url(' + JSON.stringify(String(src)) + ')';
+  }
+
+  function preloadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var im = new Image();
+      im.onload = function () { resolve(src); };
+      im.onerror = function () { reject(new Error('image load failed')); };
+      im.src = src;
+    });
+  }
+
+  function deactivatePhoto() {
+    root.classList.remove('photo-on');
+    photoA.classList.remove('active');
+    photoB.classList.remove('active');
+  }
+
+  function stopRotation() {
+    if (rotationTimer) { clearInterval(rotationTimer); rotationTimer = null; }
+  }
+
+  function showPhotoIndex(index) {
+    var list = photoList();
+    var seq = ++photoRequestSeq;
+    if (!list.length) { deactivatePhoto(); return Promise.resolve(false); }
+    var len = list.length;
+    var start = ((index % len) + len) % len;
+    var i = start, tries = 0;
+    function tryNext() {
+      if (seq !== photoRequestSeq) return Promise.resolve(false);
+      return preloadImage(list[i].src).then(function () {
+        if (seq !== photoRequestSeq) return false;
+        if (prefs.bgIndex !== i) { prefs.bgIndex = i; savePrefs(true, true); }
+        var nextEl = activePhotoLayer === 0 ? photoB : photoA;
+        var oldEl = activePhotoLayer === 0 ? photoA : photoB;
+        setLayerPhoto(nextEl, list[i].src);
+        nextEl.classList.add('active');
+        oldEl.classList.remove('active');
+        activePhotoLayer = 1 - activePhotoLayer;
+        autoWallpaperSeq++;
+        autoWallpaperOn = false;
+        root.classList.add('photo-on');
+        return true;
+      }).catch(function () {
+        tries++;
+        i = (i + 1) % len;
+        if (tries >= len) {
+          deactivatePhoto();
+          showToast('背景图片加载失败，已切换回诗词山水');
+          return false;
+        }
+        return tryNext();
+      });
+    }
+    return tryNext();
+  }
+
+  function scheduleRotation() {
+    stopRotation();
+    var secs = Number(prefs.bgInterval);
+    if (!(secs > 0)) return;
+    rotationTimer = setInterval(function () {
+      if (document.hidden) return;
+      var list = photoList();
+      if (!list.length) return;
+      var next = (Number(prefs.bgIndex || 0) + 1) % list.length;
+      showPhotoIndex(next);
+    }, secs * 1000);
+  }
+
+  function fetchBingWallpaper() {
+    if (bingWallpaperCache && Date.now() - bingWallpaperCache.at < 3600000) return Promise.resolve(bingWallpaperCache.data);
+    return apiRequest('/wallpaper/bing').then(function (r) {
+      if (!r.res.ok || !r.data || !r.data.url) throw new Error('bing wallpaper unavailable');
+      bingWallpaperCache = { at: Date.now(), data: r.data };
+      return r.data;
+    });
+  }
+
+  function findWallpaperForSubject(subject) {
+    var list = (siteConfig.wallpapers || []).filter(function (w) { return w && w.enabled !== false; });
+    if (!subject) return null;
+    var have = {};
+    var rawTags = Array.isArray(subject.tags) ? subject.tags.slice() : [];
+    if (subject.scene) { rawTags.push(subject.scene); if (SCENE_TAG[subject.scene]) rawTags.push(SCENE_TAG[subject.scene]); }
+    if (subject.theme) rawTags.push(subject.theme);
+    if (subject.type && CATEGORY_LABELS[subject.type]) rawTags.push(CATEGORY_LABELS[subject.type]);
+    rawTags.forEach(function (t) { var s = String(t || '').trim().toLowerCase(); if (s) have[s] = true; });
+    var best = null, bestScore = 0;
+    list.forEach(function (w) {
+      var wt = Array.isArray(w.tags) ? w.tags : [];
+      if (!wt.length) return;
+      var score = 0;
+      wt.forEach(function (t) { if (have[String(t || '').trim().toLowerCase()]) score++; });
+      if (score > bestScore) { bestScore = score; best = w; }
+    });
+    if (best) return best;
+    if (subject.type) {
+      var hit = list.filter(function (w) { return w.category === subject.type; })[0];
+      if (hit) return hit;
+    }
+    return list.filter(function (w) { return w.category === '*' || !w.category; })[0] || null;
+  }
+
+  function clearAutoWallpaper() {
+    autoWallpaperSeq++;
+    autoWallpaperOn = false;
+    if (prefs.bgMode !== 'photo') deactivatePhoto();
+  }
+
+  function showAutoWallpaper(url, seq) {
+    return preloadImage(url).then(function () {
+      if (seq !== autoWallpaperSeq || (prefs.bgMode === 'photo' && photoList().length)) return false;
+      var nextEl = activePhotoLayer === 0 ? photoB : photoA;
+      var oldEl = activePhotoLayer === 0 ? photoA : photoB;
+      setLayerPhoto(nextEl, url);
+      nextEl.classList.add('active');
+      oldEl.classList.remove('active');
+      activePhotoLayer = 1 - activePhotoLayer;
+      root.classList.add('photo-on');
+      autoWallpaperOn = true;
+      return true;
+    }).catch(function () { return false; });
+  }
+
+  function bingFallback(seq) {
+    fetchBingWallpaper().then(function (data) {
+      if (seq !== autoWallpaperSeq || (prefs.bgMode === 'photo' && photoList().length)) return null;
+      return showAutoWallpaper(data.url, seq);
+    }).then(function (ok) {
+      if (!ok && seq === autoWallpaperSeq && !(prefs.bgMode === 'photo' && photoList().length)) {
+        autoWallpaperOn = false;
+        deactivatePhoto();
+      }
+    }).catch(function () {
+      if (seq === autoWallpaperSeq && !(prefs.bgMode === 'photo' && photoList().length)) {
+        autoWallpaperOn = false;
+        deactivatePhoto();
+      }
+    });
+  }
+
+  /* 解析当前用户选择的壁纸来源：用户轮播 > 指定来源/管理员匹配 > Bing 日图托底 > 内置中国画场景 */
+  function applyExternalWallpaper(subject) {
+    autoWallpaperSeq++;
+    var seq = autoWallpaperSeq;
+    if (prefs.bgMode === 'photo' && photoList().length) { autoWallpaperOn = false; return; }
+    if (!subject) return;
+    var provider = WALLPAPER_PROVIDERS.indexOf(prefs.wallpaperProvider) >= 0 ? prefs.wallpaperProvider : 'auto';
+    if (provider === 'scene') {
+      autoWallpaperOn = false;
+      deactivatePhoto();
+      return;
+    }
+    function fallbackBing() {
+      if (seq === autoWallpaperSeq) bingFallback(seq);
+    }
+    function tryUrl(url) {
+      if (!url) { fallbackBing(); return; }
+      showAutoWallpaper(url, seq).then(function (ok) {
+        if (!ok && seq === autoWallpaperSeq) fallbackBing();
+      });
+    }
+    if (provider === 'bing') { fallbackBing(); return; }
+    if (provider === 'auto') {
+      var entry = findWallpaperForSubject(subject);
+      if (!entry || entry.type === 'bing') { fallbackBing(); return; }
+      var urls = entry.urls || [];
+      if (!urls.length) { fallbackBing(); return; }
+      var idx = hashStr(todayKey() + '|' + entry.id + '|' + (subject.text || '')) % urls.length;
+      tryUrl(urls[idx]);
+      return;
+    }
+    if (provider === 'wallhaven') {
+      var q = WALLHAVEN_QUERY[subject.scene] || 'landscape';
+      var cat = ['a', 'b', 'c'].indexOf(subject.type) >= 0 ? 'anime' : 'all';
+      var wu = '/wallpaper/wallhaven?q=' + encodeURIComponent(q) + '&cat=' + cat;
+      if (prefs.wallhavenKey) wu += '&key=' + encodeURIComponent(prefs.wallhavenKey);
+      apiRequest(wu).then(function (r) {
+        if (seq !== autoWallpaperSeq) return;
+        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url);
+        else fallbackBing();
+      }).catch(fallbackBing);
+      return;
+    }
+    if (provider === 'nekos') {
+      apiRequest('/wallpaper/nekos?category=' + encodeURIComponent(prefs.nekosCategory || 'neko')).then(function (r) {
+        if (seq !== autoWallpaperSeq) return;
+        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url);
+        else fallbackBing();
+      }).catch(fallbackBing);
+      return;
+    }
+    if (provider === 'custom') {
+      if (!prefs.customWallpaperUrl) { fallbackBing(); return; }
+      var cu = '/wallpaper/custom?url=' + encodeURIComponent(prefs.customWallpaperUrl);
+      if (prefs.customWallpaperKey) cu += '&key=' + encodeURIComponent(prefs.customWallpaperKey);
+      apiRequest(cu).then(function (r) {
+        if (seq !== autoWallpaperSeq) return;
+        if (r.res.ok && r.data && r.data.url) tryUrl(r.data.proxyUrl || r.data.url);
+        else fallbackBing();
+      }).catch(fallbackBing);
+      return;
+    }
+    fallbackBing();
+  }
+
+  function applyBackground(initial) {
+    stopRotation();
+    var list = photoList();
+    if (prefs.bgMode !== 'photo' || !list.length) {
+      photoRequestSeq++;
+      autoWallpaperOn = false;
+      deactivatePhoto();
+      renderPhotoList();
+      var subj = currentSentence || (currentPoem ? poemSubject(currentPoem) : null);
+      applyExternalWallpaper(subj);
+      return;
+    }
+    autoWallpaperSeq++;
+    autoWallpaperOn = false;
+    var idx = ((Number(prefs.bgIndex) || 0) % list.length + list.length) % list.length;
+    if (initial && Number(prefs.bgInterval) === 0) {
+      idx = (idx + 1) % list.length;
+      prefs.bgIndex = idx;
+      savePrefs(true, true);
+    }
+    showPhotoIndex(idx).then(function (ok) {
+      if (ok) scheduleRotation();
+    });
+    renderPhotoList();
+  }
+
+  function photoLabel(p) {
+    if (p.kind === 'local') return p.name || '本地图片';
+    try {
+      var u = new URL(p.src);
+      var tail = u.pathname.split('/').filter(Boolean).pop() || u.hostname;
+      return u.hostname + ' / ' + tail.slice(0, 28);
+    } catch (e) {
+      return p.name || '图片链接';
+    }
+  }
+
+  function renderPhotoList() {
+    var list = photoList();
+    var hint = $('#localSizeHint');
+    var localChars = (prefs.photos || []).reduce(function (n, p) { return n + (p.kind === 'local' && p.src ? p.src.length : 0); }, 0);
+    if (hint) hint.textContent = localChars ? '约 ' + (localChars * 0.75 / 1024 / 1024).toFixed(2) + ' MB' : '';
+    if (!list.length) {
+      photoListEl.innerHTML = '<div class="empty-note">' + (prefs.bgMode === 'photo' ? '还没有背景图片，当前仍显示诗词山水。' : '还没有添加背景图片。') + '</div>';
+      return;
+    }
+    photoListEl.innerHTML = list.map(function (p, i) {
+      return '<div class="photo-row">' +
+        '<span class="photo-thumb" role="img" aria-label="背景图 ' + (i + 1) + '"></span>' +
+        '<span class="photo-info"><span class="photo-name">' + esc(photoLabel(p)) + '</span><span class="photo-kind">' + (p.kind === 'local' ? '本地图片' : '图片链接') + '</span></span>' +
+        '<button type="button" class="icon-btn danger" data-remove-photo="' + esc(p.id) + '" aria-label="移除背景图 ' + (i + 1) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>' +
+        '</button></div>';
+    }).join('');
+    $$('.photo-thumb', photoListEl).forEach(function (el, i) {
+      if (list[i]) setLayerPhoto(el, list[i].src);
+    });
+  }
+
+  function compressImage(file) {
+    var objectUrl = URL.createObjectURL(file);
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 1600;
+          var scale = Math.min(1, max / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          var w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+          var h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var data = canvas.toDataURL('image/jpeg', 0.78);
+          URL.revokeObjectURL(objectUrl);
+          resolve(data);
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
+        }
+      };
+      img.onerror = function () { URL.revokeObjectURL(objectUrl); reject(new Error('decode failed')); };
+      img.src = objectUrl;
+    });
+  }
+
+  function handleFiles(files) {
+    var added = 0;
+    var list = Array.prototype.slice.call(files || []);
+    function next(i) {
+      if (i >= list.length) {
+        if (!added) return;
+        if (prefs.bgMode !== 'photo') { prefs.bgMode = 'photo'; savePrefs(true, true); }
+        syncSettings();
+        applyBackground(false);
+        syncSettings();
+        showToast('已添加 ' + added + ' 张背景图片');
+        return;
+      }
+      var file = list[i];
+      if (!file.type || file.type.indexOf('image/') !== 0) {
+        showToast('已跳过非图片文件：' + file.name);
+        next(i + 1);
+        return;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        showToast('图片过大（超过 25MB）：' + file.name);
+        next(i + 1);
+        return;
+      }
+      compressImage(file).then(function (data) {
+        var used = (prefs.photos || []).reduce(function (n, p) { return n + (p.kind === 'local' && p.src ? p.src.length : 0); }, 0);
+        if (used + data.length > MAX_LOCAL_CHARS) {
+          showToast('本地图片空间不足，请删除旧图或改用图片链接');
+          return;
+        }
+        prefs.photos.push({ id: uid(), kind: 'local', name: file.name, src: data });
+        if (!savePrefs()) { prefs.photos.pop(); return; }
+        added++;
+      }).catch(function () {
+        showToast('图片处理失败：' + file.name);
+      }).then(function () { next(i + 1); });
+    }
+    next(0);
+  }
+
+  function addBgUrl() {
+    var input = $('#bgUrlInput');
+    var val = input.value.trim();
+    if (!val) { input.focus(); return; }
+    var u;
+    try {
+      u = new URL(val);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('protocol');
+    } catch (e) {
+      showToast('请输入以 http:// 或 https:// 开头的图片链接');
+      input.focus();
+      return;
+    }
+    var tail = u.pathname.split('/').filter(Boolean).pop() || u.hostname;
+    prefs.photos.push({ id: uid(), kind: 'url', name: tail.slice(0, 32), src: u.href });
+    if (!savePrefs()) { prefs.photos.pop(); return; }
+    prefs.bgMode = 'photo';
+    savePrefs(true, true);
+    input.value = '';
+    syncSettings();
+    applyBackground(false);
+    syncSettings();
+    showToast('已添加背景图片');
+  }
+
+  function removePhoto(id) {
+    var idx = (prefs.photos || []).findIndex(function (p) { return p.id === id; });
+    if (idx < 0) return;
+    var removed = prefs.photos.splice(idx, 1)[0];
+    if (!savePrefs()) { prefs.photos.splice(idx, 0, removed); return; }
+    syncSettings();
+    applyBackground(false);
+    syncSettings();
+    showToast('已移除背景图', '撤销', function () {
+      prefs.photos.splice(Math.min(idx, prefs.photos.length), 0, removed);
+      if (savePrefs(true)) { syncSettings(); applyBackground(false); syncSettings(); }
+    });
+  }
+
+  /* ---------- 设置面板 ---------- */
+  function setDim(v, persist) {
+    var val = Math.min(0.8, Math.max(0.58, Number(v) || 0.62));
+    prefs.photoDim = val;
+    root.style.setProperty('--photo-dim', val.toFixed(2));
+    var out = $('#dimValue');
+    if (out) out.textContent = Math.round(val * 100) + '%';
+    if (persist) savePrefs();
+  }
+
+  function syncSettings() {
+    $$('[data-bgmode]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.bgmode === prefs.bgMode));
+    });
+    var sw = $('#poemSwitch');
+    if (sw) sw.checked = !!prefs.poemOn;
+    var sel = $('#bgInterval');
+    if (sel) sel.value = String(prefs.bgInterval);
+    var range = $('#dimRange');
+    if (range) range.value = String(Math.round(prefs.photoDim * 100));
+    var dimVal = $('#dimValue');
+    if (dimVal) dimVal.textContent = Math.round(prefs.photoDim * 100) + '%';
+    root.style.setProperty('--photo-dim', Number(prefs.photoDim).toFixed(2));
+    var defSel = $('#defaultEngine');
+    if (defSel) defSel.value = prefs.engine;
+    renderPhotoList();
+    syncWallpaperSourceUI();
+  }
+
+  function updateWallpaperSourceVisibility() {
+    var prov = $('#wallpaperProvider') ? $('#wallpaperProvider').value : 'auto';
+    $$('[data-wp-field]').forEach(function (el) {
+      el.hidden = el.dataset.wpField !== prov;
+    });
+    var hint = $('#wallpaperSourceHint');
+    if (hint) {
+      var texts = {
+        auto: '先按管理员配置的壁纸标签/分类匹配；匹配不到图片或加载失败时，用当天的 Bing 壁纸托底；Bing 也不可用时才显示内置中国画场景。若上方开启「图片轮播」并已添加图片，则优先使用你的轮播。',
+        bing: '始终使用当天的 Bing 壁纸；拉取失败时显示内置中国画场景。',
+        wallhaven: '按当前诗词/句子的意象（山水、明月、花木等）向 Wallhaven 搜索横向 SFW 壁纸；失败或匹配不到时用 Bing 日图托底。',
+        nekos: '按所选 nekos.best 分类随机获取二次元图片；失败时用 Bing 日图托底。',
+        custom: '请求你填写的自定义接口，读取返回 JSON 中的图片地址；失败时用 Bing 日图托底。接口地址不能指向本机或内网。',
+        scene: '不加载任何图片，只显示根据诗词/句子生成的中国画配色与场景。'
+      };
+      hint.textContent = texts[prov] || texts.auto;
+    }
+  }
+
+  function syncWallpaperSourceUI() {
+    var prov = WALLPAPER_PROVIDERS.indexOf(prefs.wallpaperProvider) >= 0 ? prefs.wallpaperProvider : 'auto';
+    var ps = $('#wallpaperProvider');
+    if (ps) ps.value = prov;
+    var hk = $('#wallhavenKey'); if (hk) hk.value = prefs.wallhavenKey || '';
+    var nc = $('#nekosCategory'); if (nc) nc.value = prefs.nekosCategory || 'neko';
+    var cu = $('#customWallpaperUrl'); if (cu) cu.value = prefs.customWallpaperUrl || '';
+    var ck = $('#customWallpaperKey'); if (ck) ck.value = prefs.customWallpaperKey || '';
+    updateWallpaperSourceVisibility();
+  }
+
+  function commitWallpaperSource(msg) {
+    var ps = $('#wallpaperProvider');
+    prefs.wallpaperProvider = ps && WALLPAPER_PROVIDERS.indexOf(ps.value) >= 0 ? ps.value : 'auto';
+    prefs.wallhavenKey = ($('#wallhavenKey') ? $('#wallhavenKey').value : '').trim().slice(0, 80);
+    prefs.nekosCategory = ($('#nekosCategory') && ['neko', 'waifu', 'husbando', 'kitsune'].indexOf($('#nekosCategory').value) >= 0) ? $('#nekosCategory').value : 'neko';
+    var cu = ($('#customWallpaperUrl') ? $('#customWallpaperUrl').value : '').trim().slice(0, 500);
+    if (cu && !/^https?:\/\//i.test(cu)) {
+      showToast('自定义接口地址请以 http:// 或 https:// 开头');
+      return;
+    }
+    prefs.customWallpaperUrl = cu;
+    prefs.customWallpaperKey = ($('#customWallpaperKey') ? $('#customWallpaperKey').value : '').trim().slice(0, 200);
+    savePrefs();
+    updateWallpaperSourceVisibility();
+    applyBackground(false);
+    if (msg) showToast(msg);
+  }
+
+  function openSettings() {
+    syncSettings();
+    applyEngineUI();
+    if (!settingsDialog.open) settingsDialog.showModal();
+  }
+
+  /* ---------- 收藏管理 ---------- */
+  function normalizeUrl(raw) {
+    var v = String(raw || '').trim();
+    if (!v) return null;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(v)) v = 'https://' + v;
+    try {
+      var u = new URL(v);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+      return u.href;
+    } catch (e) { return null; }
+  }
+
+  function openFavDialog(fav) {
+    editingFavId = fav ? fav.id : null;
+    $('#favDialogTitle').textContent = fav ? '编辑收藏' : '添加收藏';
+    $('#favName').value = fav ? fav.name : '';
+    $('#favUrl').value = fav ? fav.url : '';
+    $('#favDesc').value = fav ? (fav.desc || '') : '';
+    $('#favIcon').value = fav ? (fav.icon || '') : '';
+    var err = $('#favError');
+    err.hidden = true;
+    err.textContent = '';
+    if (!favDialog.open) favDialog.showModal();
+    setTimeout(function () { $('#favName').focus(); }, 40);
+  }
+
+  function submitFav() {
+    var name = $('#favName').value.trim();
+    var rawUrl = $('#favUrl').value.trim();
+    var desc = $('#favDesc').value.trim();
+    var iconRaw = $('#favIcon').value.trim();
+    var err = $('#favError');
+    function fail(msg, focusEl) {
+      err.textContent = msg;
+      err.hidden = false;
+      if (focusEl) focusEl.focus();
+    }
+    if (!name) { fail('请填写名称', $('#favName')); return; }
+    if (!rawUrl) { fail('请填写链接', $('#favUrl')); return; }
+    var url = normalizeUrl(rawUrl);
+    if (!url) { fail('链接格式不正确，请填写以 http:// 或 https:// 开头的地址', $('#favUrl')); return; }
+    var icon = '';
+    if (iconRaw) {
+      if (/^(https?:\/\/|data:image\/)/i.test(iconRaw)) {
+        if (/^https?:\/\//i.test(iconRaw)) {
+          try {
+            var iu = new URL(iconRaw);
+            if (iu.protocol !== 'http:' && iu.protocol !== 'https:') throw new Error('protocol');
+            icon = iu.href;
+          } catch (e) {
+            fail('图标链接格式不正确', $('#favIcon'));
+            return;
+          }
+        } else {
+          icon = iconRaw;
+        }
+      } else {
+        icon = Array.from(iconRaw).slice(0, 4).join('');
+      }
+    }
+    if (editingFavId) {
+      var idx = prefs.favs.findIndex(function (f) { return f.id === editingFavId; });
+      if (idx >= 0) {
+        var old = Object.assign({}, prefs.favs[idx]);
+        prefs.favs[idx] = Object.assign({}, old, { name: name, url: url, desc: desc, icon: icon });
+        if (!savePrefs()) {
+          prefs.favs[idx] = old;
+          fail('保存失败：浏览器存储空间不足');
+          return;
+        }
+      }
+      showToast('收藏已更新');
+    } else {
+      var item = { id: uid(), name: name, url: url, desc: desc, icon: icon };
+      prefs.favs.push(item);
+      if (!savePrefs()) {
+        prefs.favs.pop();
+        fail('保存失败：浏览器存储空间不足');
+        return;
+      }
+      // 设置面板若打开，重新渲染其收藏列表
+      renderFavs();
+      showToast('已添加收藏');
+      editingFavId = null;
+      favDialog.close();
+      return;
+    }
+    editingFavId = null;
+    favDialog.close();
+    renderFavs();
+  }
+
+  function deleteFav(id) {
+    var idx = prefs.favs.findIndex(function (f) { return f.id === id; });
+    if (idx < 0) return;
+    var removed = prefs.favs.splice(idx, 1)[0];
+    if (!savePrefs()) { prefs.favs.splice(idx, 0, removed); return; }
+    renderFavs();
+    showToast('已删除「' + removed.name + '」', '撤销', function () {
+      prefs.favs.splice(Math.min(idx, prefs.favs.length), 0, removed);
+      if (savePrefs(true)) renderFavs();
+    });
+  }
+
+  /* ---------- 轻提示 ---------- */
+  function showToast(msg, actionLabel, action) {
+    clearTimeout(toastTimer);
+    // 模态 dialog 打开时把提示挂进 dialog 内部，否则会被 top layer 遮住、按钮也无法点击
+    var openDialogs = document.querySelectorAll('dialog[open]');
+    var host = openDialogs.length ? openDialogs[openDialogs.length - 1] : document.body;
+    if (toastEl.parentNode !== host) host.appendChild(toastEl);
+    toastEl.innerHTML = '';
+    var span = document.createElement('span');
+    span.textContent = msg;
+    toastEl.appendChild(span);
+    if (actionLabel && typeof action === 'function') {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = actionLabel;
+      btn.addEventListener('click', function () {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('show');
+        action();
+      });
+      toastEl.appendChild(btn);
+    }
+    toastEl.classList.add('show');
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, actionLabel ? 7000 : 3200);
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $('#openSettings').addEventListener('click', openSettings);
+  $('#accountBtn').addEventListener('click', openAccountDialog);
+  $('#accountRow').addEventListener('click', openAccountDialog);
+  $('#closeAccount').addEventListener('click', function () { accountDialog.close(); });
+  accountDialog.addEventListener('click', function (e) { if (e.target === accountDialog) accountDialog.close(); });
+  $('#loginForm').addEventListener('submit', function (e) { e.preventDefault(); submitLogin(); });
+  $('#syncNowBtn').addEventListener('click', function () { syncNow(true); });
+  $('#logoutBtn').addEventListener('click', logout);
+  $('#closeSettings').addEventListener('click', function () { settingsDialog.close(); });
+  settingsDialog.addEventListener('click', function (e) { if (e.target === settingsDialog) settingsDialog.close(); });
+  favDialog.addEventListener('click', function (e) { if (e.target === favDialog) favDialog.close(); });
+  $('#cancelFav').addEventListener('click', function () { editingFavId = null; favDialog.close(); });
+
+  $('#paletteStrip').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-copy-hex]');
+    if (!btn) return;
+    var hex = btn.dataset.copyHex;
+    var name = btn.dataset.copyName;
+    copyText(hex).then(function (ok) {
+      showToast(ok ? '已复制 ' + name + ' ' + hex : '复制失败，请手动复制 ' + hex);
+    });
+  });
+  $('#searchForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var input = $('#searchInput');
+    var q = input.value.trim();
+    if (!q) { input.focus(); return; }
+    var eid = effectiveEngineId();
+    var promo = siteConfig.engines[eid] && siteConfig.engines[eid].promo;
+    window.location.href = buildSearchUrl(q, eid, promo);
+  });
+  $('#engineSelect').addEventListener('change', function (e) { setEngine(e.target.value); });
+  $('#defaultEngine').addEventListener('change', function (e) { setEngine(e.target.value); });
+
+  var layoutSeg = $('.seg[aria-label="导航布局"]');
+  if (layoutSeg) {
+    layoutSeg.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-view-btn]');
+      if (!btn) return;
+      prefs.view = btn.dataset.viewBtn === 'list' ? 'list' : 'card';
+      savePrefs();
+      applyView();
+    });
+  }
+
+  $('#nextPoem').addEventListener('click', nextPoem);
+
+  $$('[data-bgmode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      prefs.bgMode = btn.dataset.bgmode === 'photo' ? 'photo' : 'default';
+      savePrefs();
+      syncSettings();
+      if (prefs.bgMode === 'photo' && !photoList().length) {
+        showToast('先添加一张背景图片');
+      }
+      applyBackground(false);
+      syncSettings();
+    });
+  });
+
+  $('#poemSwitch').addEventListener('change', function (e) {
+    prefs.poemOn = !!e.target.checked;
+    savePrefs();
+    applyPoemVisibility();
+  });
+
+  $('#wallpaperProvider').addEventListener('change', function () { commitWallpaperSource(); });
+  $('#saveWallpaperSource').addEventListener('click', function () { commitWallpaperSource('壁纸来源已保存并应用'); });
+  ['wallhavenKey', 'nekosCategory', 'customWallpaperUrl', 'customWallpaperKey'].forEach(function (id) {
+    var el = $('#' + id);
+    if (el) el.addEventListener('change', function () { commitWallpaperSource(); });
+  });
+
+  $('#bgInterval').addEventListener('change', function (e) {
+    var v = Number(e.target.value);
+    prefs.bgInterval = [0, 30, 60, 300].indexOf(v) >= 0 ? v : 60;
+    savePrefs();
+    applyBackground(false);
+  });
+
+  $('#dimRange').addEventListener('input', function (e) { setDim(Number(e.target.value) / 100, false); });
+  $('#dimRange').addEventListener('change', function (e) { setDim(Number(e.target.value) / 100, true); });
+
+  $('#addBgUrl').addEventListener('click', addBgUrl);
+  $('#bgUrlInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addBgUrl(); }
+  });
+  $('#uploadBgBtn').addEventListener('click', function () { $('#bgFileInput').click(); });
+  $('#bgFileInput').addEventListener('change', function (e) {
+    handleFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  photoListEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-remove-photo]');
+    if (btn) removePhoto(btn.dataset.removePhoto);
+  });
+
+  $('#addFavBtn').addEventListener('click', function () { openFavDialog(null); });
+  $('#addFavFromSettings').addEventListener('click', function () { openFavDialog(null); });
+  favGrid.addEventListener('click', function (e) {
+    if (e.target.closest('[data-action="add-fav"]')) {
+      e.preventDefault();
+      openFavDialog(null);
+    }
+  });
+  favGrid.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('fav-img')) t.remove();
+  }, true);
+  $('#favManageList').addEventListener('click', function (e) {
+    var editBtn = e.target.closest('[data-edit-fav]');
+    if (editBtn) {
+      var fav = prefs.favs.find(function (f) { return f.id === editBtn.dataset.editFav; });
+      if (fav) openFavDialog(fav);
+      return;
+    }
+    var delBtn = e.target.closest('[data-del-fav]');
+    if (delBtn) deleteFav(delBtn.dataset.delFav);
+  });
+  $('#favForm').addEventListener('submit', function (e) { e.preventDefault(); submitFav(); });
+
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onSchemeChange = function () { if (currentPoem) applyPalette(currentPoem.c, currentPoem); };
+    if (mq.addEventListener) mq.addEventListener('change', onSchemeChange);
+    else if (mq.addListener) mq.addListener(onSchemeChange);
+  }
+
+  /* ---------- 初始化 ---------- */
+  $('#hostName').textContent = location.hostname || '本地预览';
+  renderSites();
+  renderFavs();
+  applyView();
+  initPoem();
+  tick();
+  setInterval(tick, 15000);
+  setDim(prefs.photoDim, false);
+  syncSettings();
+  applyEngineUI();
+  updateAccountUI();
+  applyBackground(true);
+  loadSiteConfig();
+  checkSession();
+})();
+</script>
+</body>
+</html>
