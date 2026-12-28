@@ -286,7 +286,8 @@
       </div>
       <p class="error-text" id="loginError" hidden></p>
       <button class="btn primary" id="loginBtn" type="submit">登录管理后台</button>
-      <p class="hint">管理员启用每日轮换密码后，请先到 <a href="/api/nav/passgen" target="_blank" rel="noopener">每日密码生成页</a> 填入项目、密钥和用户名生成当天密码。忘记密码可在服务器执行 <code>nav_sync.py set-password</code>。</p>
+      <a class="btn" id="githubAdminLoginBtn" href="/api/nav/auth/github/start?mode=login&next=/api/nav/admin" hidden>使用 GitHub 登录</a>
+      <p class="hint">管理员启用每日轮换密码后，请先到 <a href="/api/nav/passgen" target="_blank" rel="noopener">每日密码生成页</a> 填入项目、密钥和用户名生成当天密码。绑定 GitHub 后可通过 GitHub 登录并重置密码；忘记密码也可在服务器执行 <code>nav_sync.py set-password</code>。</p>
     </div>
   </form>
 </div>
@@ -314,6 +315,7 @@
         <button class="tab-btn" type="button" role="tab" data-tab="search" aria-selected="false"><span class="tab-dot"></span>搜索与推广</button>
         <button class="tab-btn" type="button" role="tab" data-tab="sentence" aria-selected="false"><span class="tab-dot"></span>每日一句</button>
         <button class="tab-btn" type="button" role="tab" data-tab="daily" aria-selected="false"><span class="tab-dot"></span>每日密码</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="github" aria-selected="false"><span class="tab-dot"></span>GitHub 登录</button>
         <button class="tab-btn" type="button" role="tab" data-tab="wallpaper" aria-selected="false"><span class="tab-dot"></span>分类壁纸</button>
       </nav>
       <div class="side-foot">
@@ -521,6 +523,55 @@
         </div>
       </section>
 
+      <section class="panel" id="tab-github" role="tabpanel" hidden>
+        <div class="group">
+          <div class="group-head">
+            <h3>GitHub OAuth 登录</h3>
+            <p>在 GitHub 的 Settings → Developer settings → OAuth Apps 创建 OAuth App，Authorization callback URL 填下方回调地址；启用后导航页与管理员登录页都会显示「使用 GitHub 登录」。账号仍由管理员创建，GitHub 只用于已绑定账号登录和密码找回，不自动注册。</p>
+          </div>
+          <div class="group-body">
+            <div class="field-row">
+              <label for="ghEnabled">启用 GitHub 登录</label>
+              <div class="with-hint">
+                <label class="check-row"><input type="checkbox" id="ghEnabled"> 允许已绑定 GitHub 的账号登录</label>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="ghCallback">回调地址</label>
+              <div class="with-hint">
+                <input class="input mono" id="ghCallback" type="url" autocomplete="off" spellcheck="false" placeholder="https://guide.szjmhxd.online/api/nav/auth/github/callback">
+                <p class="hint">必须与 GitHub OAuth App 中填写的 Authorization callback URL 完全一致。</p>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="ghClientId">Client ID</label>
+              <div class="with-hint">
+                <input class="input mono" id="ghClientId" type="text" autocomplete="off" spellcheck="false" placeholder="Iv1.xxxxxxxxxxxxxxxx">
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="ghSecret">Client Secret</label>
+              <div class="with-hint">
+                <input class="input" id="ghSecret" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空保持不变">
+                <label class="check-row small" id="ghClearSecretRow" hidden><input type="checkbox" id="ghClearSecret"> 清除已保存的 Client Secret</label>
+                <p class="hint" id="ghSecretHint">只保存在服务器配置中，不会在管理后台或导航页返回明文。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="actions-bar">
+          <button class="btn primary" id="saveGithubBtn" type="button">保存 GitHub 设置</button>
+          <a class="btn" id="githubBindAdminBtn" href="/api/nav/auth/github/start?mode=bind&next=/api/nav/admin">绑定当前管理员 GitHub</a>
+          <span class="status" id="githubStatus"></span>
+        </div>
+        <div class="group">
+          <div class="group-head">
+            <h3>账号绑定与找回</h3>
+            <p id="githubBindInfo">当前管理员尚未绑定 GitHub。已登录用户可在导航页「账户与同步」中绑定自己的 GitHub；管理员也可在此绑定当前登录的管理员账号。绑定后即可使用 GitHub 登录，并在登录状态直接设置新密码。</p>
+          </div>
+        </div>
+      </section>
+
       <section class="panel" id="tab-wallpaper" role="tabpanel" hidden>
         <div class="group">
           <div class="group-head">
@@ -702,8 +753,8 @@
   function switchTab(tab) {
     state.tab = tab;
     $$('.tab-btn').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
-    ['accounts', 'search', 'sentence', 'daily', 'wallpaper'].forEach(function (t) { $('#tab-' + t).hidden = t !== tab; });
-    var titles = { accounts: '账号管理', search: '搜索与推广', sentence: '每日一句', daily: '每日密码', wallpaper: '分类壁纸' };
+    ['accounts', 'search', 'sentence', 'daily', 'github', 'wallpaper'].forEach(function (t) { $('#tab-' + t).hidden = t !== tab; });
+    var titles = { accounts: '账号管理', search: '搜索与推广', sentence: '每日一句', daily: '每日密码', github: 'GitHub 登录', wallpaper: '分类壁纸' };
     $('#pageTitle').textContent = titles[tab] || '导航管理';
   }
 
@@ -713,8 +764,28 @@
     renderSearch();
     renderSentence();
     renderDaily();
+    renderGithub();
     renderWallpapers();
     switchTab(state.tab);
+  }
+
+  /* ---------- GitHub 登录 ---------- */
+  function renderGithub() {
+    var gh = (state.config && state.config.githubOAuth) || {};
+    $('#ghEnabled').checked = !!gh.enabled;
+    $('#ghCallback').value = gh.callbackUrl || 'https://guide.szjmhxd.online/api/nav/auth/github/callback';
+    $('#ghClientId').value = gh.clientId || '';
+    $('#ghSecret').value = '';
+    $('#ghSecret').placeholder = gh.hasClientSecret ? '已配置 Client Secret，留空保持不变' : '填写 GitHub OAuth App 的 Client Secret';
+    $('#ghClearSecret').checked = false;
+    $('#ghClearSecretRow').hidden = !gh.hasClientSecret;
+    var info = $('#githubBindInfo');
+    if (info) {
+      var u = state.user || {};
+      info.textContent = u.githubLinked
+        ? '当前管理员已绑定 GitHub' + (u.githubLogin ? '（' + u.githubLogin + '）' : '') + '。导航页与管理员登录页都可以使用 GitHub 登录。'
+        : '当前管理员尚未绑定 GitHub。点击上方「绑定当前管理员 GitHub」完成绑定；绑定后可用 GitHub 登录，并在登录后直接设置新密码。';
+    }
   }
 
   /* ---------- 每日密码规则 ---------- */
@@ -768,12 +839,14 @@
       var badges = '<span class="badge ' + (u.role === 'admin' ? 'accent' : '') + '">' + (u.role === 'admin' ? '管理员' : '普通用户') + '</span>';
       if (u.disabled) badges += '<span class="badge warn">已停用</span>';
       if (u.dailyPassword) badges += '<span class="badge">每日密码</span>';
+      if (u.githubLinked) badges += '<span class="badge accent">GitHub' + (u.githubLogin ? ' · ' + esc(u.githubLogin) : '') + '</span>';
       if (self) badges += '<span class="badge">当前账号</span>';
       var sub = '创建于 ' + fmtTime(u.createdAt) + ' · ' + (u.prefsUpdatedAt ? '上次同步 ' + fmtTime(u.prefsUpdatedAt) : '尚未同步配置') + ' · ' + (u.sessions || 0) + ' 个活跃会话';
       return '<div class="row" data-uid="' + u.id + '">' +
         '<div class="row-main"><div class="row-title">' + esc(u.username) + badges + '</div><div class="row-sub">' + esc(sub) + '</div></div>' +
         '<div class="row-actions">' +
         '<button class="btn small" type="button" data-action="reset-pw">重置密码</button>' +
+        (u.githubLinked ? '<button class="btn small" type="button" data-action="unbind-github">解除 GitHub</button>' : '') +
         (self ? '' : '<button class="btn small" type="button" data-action="toggle-role">' + (u.role === 'admin' ? '设为普通用户' : '设为管理员') + '</button>') +
         (self ? '' : '<button class="btn small" type="button" data-action="toggle-disabled">' + (u.disabled ? '启用' : '停用') + '</button>') +
         (self ? '' : '<button class="btn small danger" type="button" data-action="delete">删除</button>') +
@@ -918,6 +991,17 @@
         days: Math.max(1, Math.min(3660, Number($('#dailyDays').value) || 365))
       };
     }
+    if (state.tab === 'github') {
+      var gh = cfg.githubOAuth || {};
+      gh.enabled = !!$('#ghEnabled').checked;
+      gh.clientId = ($('#ghClientId').value || '').trim();
+      gh.callbackUrl = ($('#ghCallback').value || '').trim() || 'https://guide.szjmhxd.online/api/nav/auth/github/callback';
+      var secret = $('#ghSecret').value;
+      if ($('#ghClearSecret').checked) { gh.clearClientSecret = true; gh.clientSecret = ''; }
+      else if (secret) { gh.clientSecret = secret; delete gh.clearClientSecret; }
+      else { delete gh.clientSecret; delete gh.clearClientSecret; }
+      cfg.githubOAuth = gh;
+    }
     return cfg;
   }
   function saveConfig(btn, statusEl, okMsg, opts) {
@@ -935,6 +1019,7 @@
       if (!r.res.ok) {
         var code = r.data.error;
         var msg = code === 'invalid_endpoint' ? '接口地址必须是 http:// 或 https:// 开头的有效地址'
+          : code === 'invalid_github_oauth' ? ('GitHub 登录设置无效：' + (r.data.detail || '请填写 Client ID 和 Client Secret'))
           : code === 'invalid_daily_rule' ? ('每日密码规则无效：' + (r.data.detail || '请检查变量与花括号'))
           : code === 'daily_seed_required' ? '新规则包含 {key}/{seed}/{hash}，请先填写至少 8 位密钥以更新已启用的每日密码'
           : code === 'daily_seed_too_short' ? '密钥至少 8 位'
@@ -1120,6 +1205,10 @@
       updateUser(u.id, { role: next }, '已更新角色');
     } else if (action === 'toggle-disabled') {
       updateUser(u.id, { disabled: !u.disabled, revokeSessions: !u.disabled }, u.disabled ? '已启用账号' : '已停用账号并注销其会话');
+    } else if (action === 'unbind-github') {
+      askConfirm('解除 GitHub 绑定', '解除「' + u.username + '」的 GitHub 绑定后，该账号将不能再使用 GitHub 登录。', '解除绑定', function () {
+        updateUser(u.id, { unbindGithub: true }, '已解除 GitHub 绑定');
+      });
     } else if (action === 'delete') {
       askConfirm('删除账号', '删除「' + u.username + '」后，其账号配置与登录会话也会一并删除，且无法恢复。', '删除', function () {
         request('/users/' + u.id, { method: 'DELETE' }).then(function (r) {
@@ -1175,8 +1264,38 @@
       if (ok) { $('#dailySeed').value = ''; previewDailyRule(); }
     });
   });
+  $('#saveGithubBtn').addEventListener('click', function () {
+    var status = $('#githubStatus');
+    saveConfig(this, status, 'GitHub 登录设置已保存');
+  });
 
   /* ---------- 启动 ---------- */
+  function handleGithubNotice() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var bound = q.get('github'), err = q.get('github_error');
+      if (bound === 'bound') showToast('GitHub 已绑定');
+      else if (err) {
+        var map = {
+          not_configured: '管理员尚未启用 GitHub 登录', invalid_state: 'GitHub 登录请求已过期，请重试',
+          access_denied: '已取消 GitHub 授权', github_failed: 'GitHub 登录失败，请稍后重试',
+          not_linked: '该 GitHub 账号尚未绑定导航页账号', github_already_linked: '该 GitHub 账号已绑定其他账号',
+          account_disabled: '该账号已被停用', unauthorized: '请先登录后再绑定 GitHub'
+        };
+        showToast(map[err] || 'GitHub 登录失败，请重试');
+      }
+      if (bound || err) {
+        q.delete('github'); q.delete('github_error');
+        var rest = q.toString();
+        history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+      }
+    } catch (e) {}
+  }
+  authRequest('/config').then(function (r) {
+    if (r.res.ok && r.data && r.data.config && r.data.config.github && r.data.config.github.enabled) {
+      var btn = $('#githubAdminLoginBtn'); if (btn) btn.hidden = false;
+    }
+  }).catch(function () {});
   request('/me').then(function (r) {
     if (r.res.ok && r.data.user) {
       state.user = r.data.user;
@@ -1192,6 +1311,7 @@
     $('#loginError').textContent = '无法连接后台服务，请检查同步服务是否已启动';
     $('#loginError').hidden = false;
   });
+  handleGithubNotice();
 })();
 </script>
 </body>

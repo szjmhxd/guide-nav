@@ -636,6 +636,9 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
         <p class="form-error" id="loginError" role="alert" hidden></p>
         <button class="btn btn-strong" id="loginBtn" type="submit" style="background:var(--accent-fill);color:#ffffff">登录并同步</button>
       </form>
+      <div id="githubLoginWrap" style="margin-top:12px" hidden>
+        <button class="btn btn-secondary" id="githubLoginBtn" type="button" style="width:100%">使用 GitHub 登录</button>
+      </div>
       <p class="sheet-hint" id="syncAvailabilityHint" style="margin-top:14px">登录后可跨子域名、跨设备同步导航设置。账号由站点管理员在服务器上创建。</p>
       <p class="sheet-hint" style="margin-top:10px">管理员启用了每日轮换密码时，请先打开 <a href="/api/nav/passgen" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:underline">每日密码生成页</a>，填入项目、密钥和用户名生成当天密码后再登录。</p>
     </div>
@@ -649,6 +652,24 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
         <button class="btn btn-danger" id="logoutBtn" type="button">退出登录</button>
       </div>
       <a class="btn btn-secondary" id="adminLink" href="/api/nav/admin" target="_blank" rel="noopener" style="margin-top:10px;width:100%" hidden>打开管理后台</a>
+      <div class="sheet-hint" id="githubAccountState" style="margin-top:14px"></div>
+      <a class="btn btn-secondary" id="githubBindLink" href="/api/nav/auth/github/start?mode=bind&next=/" style="margin-top:10px;width:100%" hidden>绑定 GitHub</a>
+      <details class="sheet-hint" style="margin-top:14px">
+        <summary>设置新密码</summary>
+        <form id="changePwForm" class="login-form" novalidate style="margin-top:10px">
+          <div class="field-group" id="currentPwGroup">
+            <label class="field-label" for="currentPw">当前密码</label>
+            <input class="field" id="currentPw" type="password" maxlength="256" autocomplete="current-password">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="newPw">新密码</label>
+            <input class="field" id="newPw" type="password" maxlength="256" autocomplete="new-password" required>
+          </div>
+          <p class="form-error" id="changePwMsg" role="alert" hidden></p>
+          <button class="btn btn-secondary" type="submit" style="width:100%">保存新密码</button>
+        </form>
+        <p class="sheet-hint">绑定 GitHub 后，可通过 GitHub 登录直接设置新密码，作为忘记密码时的找回方式。</p>
+      </details>
       <p class="sheet-hint" style="margin-top:14px">设置以最近一次修改为准；退出后当前设置仍保留在本机。</p>
     </div>
   </div>
@@ -748,7 +769,8 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     },
     defaultEngine: 'bing',
     sentence: { provider: 'corpus', endpoint: 'https://v1.hitokoto.cn/', categories: ['i'], minLength: 0, maxLength: 60, hasToken: false },
-    wallpapers: []
+    wallpapers: [],
+    github: { enabled: false }
   };
   function clonePlain(obj) { try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return null; } }
   function normalizeSiteConfig(raw) {
@@ -786,6 +808,7 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
         enabled: w.enabled !== false
       };
     }) : [];
+    out.github = { enabled: !!(raw.github && raw.github.enabled) };
     return out;
   }
 
@@ -1612,6 +1635,7 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
       if (r.res.ok && r.data && r.data.config) {
         siteConfig = normalizeSiteConfig(r.data.config);
         applyEngineUI();
+        updateAccountUI();
         initPoem();
         applyBackground(false);
         return true;
@@ -1680,6 +1704,22 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
       adminLink.hidden = !canAdmin;
       adminLink.href = API_BASE + '/admin';
     }
+    var ghEnabled = !!(siteConfig.github && siteConfig.github.enabled);
+    var ghWrap = $('#githubLoginWrap');
+    if (ghWrap) ghWrap.hidden = !ghEnabled || logged;
+    var ghState = $('#githubAccountState'), ghBind = $('#githubBindLink');
+    if (ghState) {
+      if (logged) {
+        ghState.textContent = account.user.githubLinked
+          ? 'GitHub：已绑定' + (account.user.githubLogin ? '（' + account.user.githubLogin + '）' : '')
+          : (ghEnabled ? 'GitHub：未绑定，绑定后可用 GitHub 登录并找回密码' : 'GitHub：未启用（管理员可在后台配置）');
+      } else {
+        ghState.textContent = '';
+      }
+    }
+    if (ghBind) ghBind.hidden = !(logged && ghEnabled && !account.user.githubLinked);
+    var curWrap = $('#currentPwGroup');
+    if (curWrap) curWrap.hidden = !!(logged && account.user.authMethod === 'github');
   }
   function schedulePush() {
     if (!account.user || applyingRemote) return;
@@ -1836,6 +1876,68 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
     if (!account.user) {
       setTimeout(function () { var el = $('#loginUser'); if (el && accountDialog && accountDialog.open) el.focus(); }, 50);
     }
+  }
+  function githubLogin() {
+    window.location.href = API_BASE + '/auth/github/start?mode=login&next=' + encodeURIComponent(location.pathname || '/');
+  }
+  function submitPasswordChange(e) {
+    if (e) e.preventDefault();
+    var newPw = $('#newPw'), curPw = $('#currentPw'), msg = $('#changePwMsg');
+    var pw = newPw ? newPw.value : '';
+    var cur = curPw ? curPw.value : '';
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    if (pw.length < 8) { if (msg) { msg.textContent = '新密码至少 8 位'; msg.hidden = false; } return; }
+    var byGithub = !!(account.user && account.user.authMethod === 'github');
+    if (!byGithub && !cur) { if (msg) { msg.textContent = '请填写当前密码'; msg.hidden = false; } return; }
+    var btn = $('#changePwForm button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+    var body = { password: pw };
+    if (!byGithub) body.currentPassword = cur;
+    apiRequest('/password', { method: 'POST', body: body }).then(function (r) {
+      if (!r.res.ok) {
+        var code = r.data && r.data.error;
+        var m = code === 'invalid_current_password' ? '当前密码不正确'
+          : code === 'current_password_required' ? '请填写当前密码'
+          : code === 'password_too_short' ? '新密码至少 8 位'
+          : '修改失败（' + r.res.status + '）';
+        if (msg) { msg.textContent = m; msg.hidden = false; }
+        return false;
+      }
+      if (newPw) newPw.value = '';
+      if (curPw) curPw.value = '';
+      showToast('新密码已保存');
+      return true;
+    }).catch(function () {
+      if (msg) { msg.textContent = '无法连接服务，请稍后再试'; msg.hidden = false; }
+      return false;
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = '保存新密码'; }
+    });
+  }
+  function handleGithubNotice() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var bound = q.get('github'), err = q.get('github_error');
+      if (bound === 'bound') showToast('GitHub 已绑定');
+      else if (err) {
+        var map = {
+          not_configured: '管理员尚未启用 GitHub 登录',
+          invalid_state: 'GitHub 登录请求已过期，请重试',
+          access_denied: '已取消 GitHub 授权',
+          github_failed: 'GitHub 登录失败，请稍后重试',
+          not_linked: '该 GitHub 账号尚未绑定导航页账号',
+          github_already_linked: '该 GitHub 账号已绑定其他导航页账号',
+          account_disabled: '该账号已被停用',
+          unauthorized: '请先登录后再绑定 GitHub'
+        };
+        showToast(map[err] || 'GitHub 登录失败，请重试');
+      }
+      if (bound || err) {
+        q.delete('github'); q.delete('github_error');
+        var rest = q.toString();
+        history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+      }
+    } catch (e) {}
   }
 
   /* ---------- 时钟与日期 ---------- */
@@ -2513,6 +2615,8 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
   $('#closeAccount').addEventListener('click', function () { accountDialog.close(); });
   accountDialog.addEventListener('click', function (e) { if (e.target === accountDialog) accountDialog.close(); });
   $('#loginForm').addEventListener('submit', function (e) { e.preventDefault(); submitLogin(); });
+  $('#githubLoginBtn').addEventListener('click', githubLogin);
+  $('#changePwForm').addEventListener('submit', submitPasswordChange);
   $('#syncNowBtn').addEventListener('click', function () { syncNow(true); });
   $('#logoutBtn').addEventListener('click', logout);
   $('#closeSettings').addEventListener('click', function () { settingsDialog.close(); });
@@ -2651,6 +2755,7 @@ dialog.sheet-sm{width:min(440px,calc(100vw - 32px))}
   applyBackground(true);
   loadSiteConfig();
   checkSession();
+  handleGithubNotice();
 })();
 </script>
 </body>

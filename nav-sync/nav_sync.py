@@ -107,6 +107,12 @@ DEFAULT_CONFIG = {
     },
     "wallpapers": [],
     "dailyPassword": {"rule": DAILY_RULE_DEFAULT, "days": 365, "project": DAILY_PROJECT_DEFAULT},
+    "githubOAuth": {
+        "enabled": False,
+        "clientId": "",
+        "clientSecret": "",
+        "callbackUrl": "https://guide.szjmhxd.online/api/nav/auth/github/callback",
+    },
 }
 
 
@@ -141,6 +147,7 @@ def init_db(db_path):
               user_id INTEGER NOT NULL,
               expires_at INTEGER NOT NULL,
               created_at INTEGER NOT NULL,
+              method TEXT NOT NULL DEFAULT 'password',
               FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
             );
             CREATE TABLE IF NOT EXISTS prefs (
@@ -162,6 +169,13 @@ def init_db(db_path):
               iterations INTEGER NOT NULL,
               PRIMARY KEY (username, day)
             );
+            CREATE TABLE IF NOT EXISTS oauth_states (
+              state TEXT PRIMARY KEY,
+              mode TEXT NOT NULL,
+              user_id INTEGER,
+              next_path TEXT NOT NULL,
+              created_at INTEGER NOT NULL
+            );
             CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
             """
         )
@@ -170,6 +184,21 @@ def init_db(db_path):
             con.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
         if "disabled" not in cols:
             con.execute("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0")
+        for col, typ in (
+            ("github_id", "TEXT"),
+            ("github_login", "TEXT"),
+            ("github_avatar", "TEXT"),
+            ("github_linked_at", "INTEGER"),
+        ):
+            if col not in cols:
+                con.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
+        con.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id "
+            "ON users(github_id) WHERE github_id IS NOT NULL AND github_id <> ''"
+        )
+        sess_cols = {row["name"] for row in con.execute("PRAGMA table_info(sessions)").fetchall()}
+        if "method" not in sess_cols:
+            con.execute("ALTER TABLE sessions ADD COLUMN method TEXT NOT NULL DEFAULT 'password'")
         # 首次升级或从未指定管理员时，把最早创建的账号设为管理员
         admin_count = con.execute("SELECT COUNT(*) AS n FROM users WHERE role='admin'").fetchone()["n"]
         if admin_count == 0:
@@ -529,6 +558,32 @@ def normalize_config(raw, existing=None, strict=False):
         daily_project = DAILY_PROJECT_DEFAULT
     daily_days = _int_range(dp_in.get("days", existing_dp.get("days", 365)), 1, 3660, 365)
     cfg["dailyPassword"] = {"rule": daily_rule, "days": daily_days, "project": daily_project}
+
+    # GitHub OAuth：管理员填写 GitHub OAuth App 的 Client ID / Client Secret 后启用
+    gh_in = raw.get("githubOAuth") if isinstance(raw.get("githubOAuth"), dict) else {}
+    existing_gh = existing.get("githubOAuth") if isinstance(existing.get("githubOAuth"), dict) else {}
+    gh_enabled = bool(gh_in.get("enabled", existing_gh.get("enabled", False)))
+    gh_client_id = re.sub(r"[^A-Za-z0-9._-]", "", str(gh_in.get("clientId", existing_gh.get("clientId", "")) or ""))[:100]
+    if gh_in.get("clearClientSecret"):
+        gh_secret = ""
+    else:
+        raw_secret = gh_in.get("clientSecret")
+        gh_secret = str(raw_secret).strip()[:256] if raw_secret else str(existing_gh.get("clientSecret") or "")
+    gh_callback = str(gh_in.get("callbackUrl", existing_gh.get("callbackUrl", "")) or "").strip()[:500]
+    if gh_callback and not re.match(r"^https?://", gh_callback, re.I):
+        if strict:
+            raise ValueError("GitHub OAuth 回调地址必须以 https:// 或 http:// 开头")
+        gh_callback = DEFAULT_CONFIG["githubOAuth"]["callbackUrl"]
+    if not gh_callback:
+        gh_callback = DEFAULT_CONFIG["githubOAuth"]["callbackUrl"]
+    if strict and gh_enabled and (not gh_client_id or not gh_secret):
+        raise ValueError("启用 GitHub 登录需要同时填写 Client ID 和 Client Secret")
+    cfg["githubOAuth"] = {
+        "enabled": gh_enabled,
+        "clientId": gh_client_id,
+        "clientSecret": gh_secret,
+        "callbackUrl": gh_callback,
+    }
     return cfg
 
 
@@ -574,6 +629,8 @@ def public_config(cfg):
     s["hasToken"] = has_token
     # 每日密码规则由 /api/nav/passgen/rule 单独提供，导航页配置无需暴露
     out.pop("dailyPassword", None)
+    gh = out.pop("githubOAuth", None) or {}
+    out["github"] = {"enabled": bool(gh.get("enabled") and gh.get("clientId") and gh.get("clientSecret"))}
     return out
 
 
@@ -583,7 +640,79 @@ def admin_config(cfg):
     has_token = bool(s.get("token"))
     s["token"] = ""
     s["hasToken"] = has_token
+    gh = out.setdefault("githubOAuth", {})
+    has_secret = bool(gh.get("clientSecret"))
+    gh["clientSecret"] = ""
+    gh["hasClientSecret"] = has_secret
     return out
+
+
+# ---------- GitHub OAuth ----------
+
+def github_oauth_settings(cfg):
+    gh = cfg.get("githubOAuth") or {}
+    client_id = str(gh.get("clientId") or "").strip()
+    client_secret = str(gh.get("clientSecret") or "").strip()
+    callback = str(gh.get("callbackUrl") or "").strip() or DEFAULT_CONFIG["githubOAuth"]["callbackUrl"]
+    ready = bool(gh.get("enabled") and client_id and client_secret and callback)
+    return {"ready": ready, "clientId": client_id, "clientSecret": client_secret, "callbackUrl": callback}
+
+
+def github_exchange_code(settings, code):
+    body = urllib.parse.urlencode({
+        "client_id": settings["clientId"],
+        "client_secret": settings["clientSecret"],
+        "code": code,
+        "redirect_uri": settings["callbackUrl"],
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://github.com/login/oauth/access_token",
+        data=body,
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "GuideNav/3.0",
+        },
+        method="POST",
+    )
+    with _upstream_opener().open(req, timeout=12) as resp:
+        raw = resp.read(256 * 1024)
+    data = json.loads(raw.decode("utf-8", "replace"))
+    token = str(data.get("access_token") or "")
+    if not token:
+        raise ValueError(str(data.get("error_description") or data.get("error") or "GitHub 未返回 access_token")[:160])
+    return token
+
+
+def github_fetch_user(access_token):
+    req = urllib.request.Request(
+        "https://api.github.com/user",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + access_token,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "GuideNav/3.0",
+        },
+    )
+    with _upstream_opener().open(req, timeout=12) as resp:
+        raw = resp.read(512 * 1024)
+    data = json.loads(raw.decode("utf-8", "replace"))
+    gid = data.get("id")
+    login = str(data.get("login") or "").strip()
+    if not gid or not login:
+        raise ValueError("GitHub 用户信息不完整")
+    return {
+        "id": str(gid)[:64],
+        "login": login[:100],
+        "avatar": str(data.get("avatar_url") or "")[:500],
+    }
+
+
+def _safe_next_path(value, default="/"):
+    value = str(value or "").strip()
+    if not value.startswith("/") or value.startswith("//") or "\r" in value or "\n" in value:
+        return default
+    return value[:300]
 
 
 # ---------- 每日一句 / 壁纸抓取 ----------
@@ -1292,6 +1421,15 @@ class SyncHandler(BaseHTTPRequestHandler):
     def _send_error_json(self, status, code, extra_headers=None):
         self._send_json(status, {"ok": False, "error": code}, extra_headers)
 
+    def _send_redirect(self, location, extra_headers=None):
+        self.send_response(302)
+        self.send_header("Location", location)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        for k, v in (extra_headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+
     def _send_admin_html(self):
         self._send_html_file(ADMIN_HTML_PATH, "admin_page_missing")
 
@@ -1322,7 +1460,9 @@ class SyncHandler(BaseHTTPRequestHandler):
         con = connect_db(self.server.db_path)
         try:
             row = con.execute(
-                "SELECT s.token_hash, s.expires_at, u.id AS user_id, u.username, u.role, u.disabled "
+                "SELECT s.token_hash, s.method AS auth_method, s.expires_at, "
+                "u.id AS user_id, u.username, u.role, u.disabled, "
+                "u.github_id, u.github_login, u.github_avatar, u.github_linked_at "
                 "FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?",
                 (token_hash(token),),
             ).fetchone()
@@ -1334,7 +1474,15 @@ class SyncHandler(BaseHTTPRequestHandler):
                 return None
             if row["disabled"]:
                 return None
-            return {"user_id": row["user_id"], "username": row["username"], "role": row["role"]}
+            return {
+                "user_id": row["user_id"],
+                "username": row["username"],
+                "role": row["role"],
+                "auth_method": row["auth_method"] or "password",
+                "github_id": row["github_id"],
+                "github_login": row["github_login"],
+                "token_hash": row["token_hash"],
+            }
         finally:
             con.close()
 
@@ -1371,15 +1519,15 @@ class SyncHandler(BaseHTTPRequestHandler):
         finally:
             con.close()
 
-    def _create_session(self, user_id):
+    def _create_session(self, user_id, method="password"):
         token = secrets.token_urlsafe(32)
         con = connect_db(self.server.db_path)
         try:
             now = now_ms()
             con.execute("DELETE FROM sessions WHERE expires_at<=?", (now,))
             con.execute(
-                "INSERT INTO sessions(token_hash, user_id, expires_at, created_at) VALUES (?,?,?,?)",
-                (token_hash(token), user_id, now + SESSION_SECONDS * 1000, now),
+                "INSERT INTO sessions(token_hash, user_id, expires_at, created_at, method) VALUES (?,?,?,?,?)",
+                (token_hash(token), user_id, now + SESSION_SECONDS * 1000, now, method),
             )
             con.commit()
         finally:
@@ -1389,7 +1537,18 @@ class SyncHandler(BaseHTTPRequestHandler):
     @staticmethod
     def _user_json(row):
         is_admin = row["role"] == "admin"
-        return {"username": row["username"], "role": row["role"], "isAdmin": is_admin}
+        keys = set(row.keys()) if hasattr(row, "keys") else set()
+        github_login = row["github_login"] if "github_login" in keys else None
+        github_id = row["github_id"] if "github_id" in keys else None
+        auth_method = row["auth_method"] if "auth_method" in keys else "password"
+        return {
+            "username": row["username"],
+            "role": row["role"],
+            "isAdmin": is_admin,
+            "githubLinked": bool(github_id),
+            "githubLogin": github_login or "",
+            "authMethod": auth_method or "password",
+        }
 
     # ---------- HTTP methods ----------
     def do_OPTIONS(self):
@@ -1467,6 +1626,12 @@ class SyncHandler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._send_json(502, {"ok": False, "error": "upstream_failed", "detail": str(exc)[:200]})
             return
+        if path == api + "/auth/github/start":
+            self._github_start()
+            return
+        if path == api + "/auth/github/callback":
+            self._github_callback()
+            return
         if path == api + "/me":
             user = self._authenticate()
             if not user:
@@ -1477,7 +1642,7 @@ class SyncHandler(BaseHTTPRequestHandler):
                 200,
                 {
                     "ok": True,
-                    "user": {"username": user["username"], "role": user["role"], "isAdmin": user["role"] == "admin"},
+                    "user": self._user_json(user),
                     "prefs": payload,
                     "updatedAt": updated_at,
                 },
@@ -1505,7 +1670,7 @@ class SyncHandler(BaseHTTPRequestHandler):
             user = self._require_admin()
             if not user:
                 return
-            self._send_json(200, {"ok": True, "user": {"username": user["username"], "role": user["role"], "isAdmin": True}})
+            self._send_json(200, {"ok": True, "user": self._user_json(user)})
             return
         if path == api + "/admin/config":
             if not self._require_admin():
@@ -1540,11 +1705,17 @@ class SyncHandler(BaseHTTPRequestHandler):
         if path == api + "/logout":
             self._handle_logout()
             return
+        if path == api + "/password":
+            self._handle_password_change()
+            return
         if path == api + "/admin/users":
             self._admin_create_user()
             return
         if path == api + "/admin/sentence/test":
             self._admin_test_sentence()
+            return
+        if path == api + "/internal/password":
+            self._internal_set_password()
             return
         self._send_error_json(404, "not_found")
 
@@ -1577,6 +1748,192 @@ class SyncHandler(BaseHTTPRequestHandler):
         self._send_error_json(404, "not_found")
 
     # ---------- business ----------
+    @staticmethod
+    def _url_with_query(path, key, value):
+        parts = urllib.parse.urlsplit(path)
+        q = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        q = [(k, v) for k, v in q if k != key]
+        q.append((key, value))
+        return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, urllib.parse.urlencode(q), parts.fragment))
+
+    def _github_start(self):
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        mode = "bind" if (qs.get("mode") or [""])[0] == "bind" else "login"
+        default_next = "/api/nav/admin" if mode == "bind" else "/"
+        next_path = _safe_next_path((qs.get("next") or [default_next])[0], default_next)
+        cfg = self._load_config()
+        settings = github_oauth_settings(cfg)
+        if not settings["ready"]:
+            self._send_redirect(self._url_with_query(next_path, "github_error", "not_configured"))
+            return
+        user_id = None
+        if mode == "bind":
+            user = self._authenticate()
+            if not user:
+                self._send_redirect(self._url_with_query("/api/nav/admin", "github_error", "unauthorized"))
+                return
+            user_id = user["user_id"]
+        state = secrets.token_urlsafe(32)
+        con = connect_db(self.server.db_path)
+        try:
+            cutoff = now_ms() - 10 * 60 * 1000
+            con.execute("DELETE FROM oauth_states WHERE created_at<?", (cutoff,))
+            con.execute(
+                "INSERT INTO oauth_states(state, mode, user_id, next_path, created_at) VALUES (?,?,?,?,?)",
+                (state, mode, user_id, next_path, now_ms()),
+            )
+            con.commit()
+        finally:
+            con.close()
+        params = urllib.parse.urlencode({
+            "client_id": settings["clientId"],
+            "redirect_uri": settings["callbackUrl"],
+            "scope": "read:user",
+            "state": state,
+            "allow_signup": "false",
+        })
+        self._send_redirect("https://github.com/login/oauth/authorize?" + params)
+
+    def _github_callback(self):
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        state = (qs.get("state") or [""])[0]
+        code = (qs.get("code") or [""])[0]
+        gh_error = (qs.get("error") or [""])[0]
+        con = connect_db(self.server.db_path)
+        try:
+            row = con.execute(
+                "SELECT state, mode, user_id, next_path, created_at FROM oauth_states WHERE state=?",
+                (state,),
+            ).fetchone() if state else None
+            if row:
+                con.execute("DELETE FROM oauth_states WHERE state=?", (state,))
+                con.commit()
+        finally:
+            con.close()
+        default_next = "/api/nav/admin" if (row and row["mode"] == "bind") else "/"
+        next_path = _safe_next_path(row["next_path"] if row else default_next, default_next)
+        if not row or row["created_at"] < now_ms() - 10 * 60 * 1000:
+            self._send_redirect(self._url_with_query("/", "github_error", "invalid_state"))
+            return
+        if gh_error or not code:
+            self._send_redirect(self._url_with_query(next_path, "github_error", "access_denied"))
+            return
+        settings = github_oauth_settings(self._load_config())
+        if not settings["ready"]:
+            self._send_redirect(self._url_with_query(next_path, "github_error", "not_configured"))
+            return
+        try:
+            access_token = github_exchange_code(settings, code)
+            gh_user = github_fetch_user(access_token)
+        except Exception:
+            self._send_redirect(self._url_with_query(next_path, "github_error", "github_failed"))
+            return
+
+        if row["mode"] == "bind":
+            current = self._authenticate()
+            if not current or str(current["user_id"]) != str(row["user_id"]):
+                self._send_redirect(self._url_with_query("/api/nav/admin", "github_error", "unauthorized"))
+                return
+            con = connect_db(self.server.db_path)
+            try:
+                clash = con.execute(
+                    "SELECT id FROM users WHERE github_id=? AND id<>?", (gh_user["id"], current["user_id"])
+                ).fetchone()
+                if clash:
+                    self._send_redirect(self._url_with_query(next_path, "github_error", "github_already_linked"))
+                    return
+                con.execute(
+                    "UPDATE users SET github_id=?, github_login=?, github_avatar=?, github_linked_at=? WHERE id=?",
+                    (gh_user["id"], gh_user["login"], gh_user["avatar"], now_ms(), current["user_id"]),
+                )
+                con.commit()
+            finally:
+                con.close()
+            self._send_redirect(self._url_with_query(next_path, "github", "bound"))
+            return
+
+        con = connect_db(self.server.db_path)
+        try:
+            user = con.execute(
+                "SELECT id, username, role, disabled, github_id, github_login FROM users WHERE github_id=?",
+                (gh_user["id"],),
+            ).fetchone()
+            if not user:
+                self._send_redirect(self._url_with_query(next_path, "github_error", "not_linked"))
+                return
+            if user["disabled"]:
+                self._send_redirect(self._url_with_query(next_path, "github_error", "account_disabled"))
+                return
+            if user["github_login"] != gh_user["login"] or user["github_id"] != gh_user["id"]:
+                con.execute(
+                    "UPDATE users SET github_login=?, github_avatar=? WHERE id=?",
+                    (gh_user["login"], gh_user["avatar"], user["id"]),
+                )
+                con.commit()
+        finally:
+            con.close()
+        token = self._create_session(user["id"], "github")
+        self._send_redirect(
+            next_path,
+            {"Set-Cookie": self._session_cookie(token, SESSION_SECONDS)},
+        )
+
+    def _handle_password_change(self):
+        user = self._authenticate()
+        if not user:
+            self._send_error_json(401, "unauthorized")
+            return
+        data, err = self._read_json()
+        if err:
+            self._send_json(400, {"ok": False, "error": "invalid_json"})
+            return
+        new_password = str(data.get("password") or "")
+        if len(new_password) < 8 or len(new_password) > 256:
+            self._send_json(400, {"ok": False, "error": "password_too_short"})
+            return
+        con = connect_db(self.server.db_path)
+        try:
+            row = con.execute(
+                "SELECT id, username, role, pw_salt, pw_hash, iterations FROM users WHERE id=?",
+                (user["user_id"],),
+            ).fetchone()
+            if not row:
+                self._send_error_json(404, "user_not_found")
+                return
+            if user.get("auth_method") != "github":
+                current = str(data.get("currentPassword") or "")
+                if not current:
+                    self._send_json(400, {"ok": False, "error": "current_password_required"})
+                    return
+                ok = verify_password(current, row["pw_salt"], row["pw_hash"], row["iterations"])
+                if not ok and row["role"] == "admin":
+                    daily = con.execute(
+                        "SELECT pw_salt, pw_hash, iterations FROM daily_passwords WHERE username=? AND day=?",
+                        (row["username"].strip().lower(), cst_day()),
+                    ).fetchone()
+                    if daily:
+                        ok = verify_password(current, daily["pw_salt"], daily["pw_hash"], daily["iterations"])
+                if not ok:
+                    self._send_json(403, {"ok": False, "error": "invalid_current_password"})
+                    return
+            salt, pw_hash, iterations = hash_password(new_password)
+            con.execute(
+                "UPDATE users SET pw_salt=?, pw_hash=?, iterations=? WHERE id=?",
+                (salt, pw_hash, iterations, row["id"]),
+            )
+            current_hash = user.get("token_hash")
+            if current_hash:
+                con.execute(
+                    "DELETE FROM sessions WHERE user_id=? AND token_hash<>?",
+                    (row["id"], current_hash),
+                )
+            else:
+                con.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
+            con.commit()
+        finally:
+            con.close()
+        self._send_json(200, {"ok": True, "changed": True})
+
     def _handle_login(self):
         ip = self._client_ip()
         now = time.time()
@@ -1598,7 +1955,8 @@ class SyncHandler(BaseHTTPRequestHandler):
         con = connect_db(self.server.db_path)
         try:
             row = con.execute(
-                "SELECT id, username, pw_salt, pw_hash, iterations, role, disabled FROM users WHERE username=?",
+                "SELECT id, username, pw_salt, pw_hash, iterations, role, disabled, "
+                "github_id, github_login, github_avatar FROM users WHERE username=?",
                 (username,),
             ).fetchone()
             has_daily = False
@@ -1705,7 +2063,9 @@ class SyncHandler(BaseHTTPRequestHandler):
         try:
             cfg = normalize_config(data.get("config"), existing, strict=True)
         except ValueError as exc:
-            self._send_json(400, {"ok": False, "error": "invalid_daily_rule", "detail": str(exc)[:160]})
+            detail = str(exc)[:160]
+            code = "invalid_github_oauth" if "GitHub" in detail else "invalid_daily_rule"
+            self._send_json(400, {"ok": False, "error": code, "detail": detail})
             return
         if cfg["sentence"]["provider"] not in ("builtin", "corpus") and not cfg["sentence"]["endpoint"]:
             self._send_json(400, {"ok": False, "error": "invalid_endpoint"})
@@ -1754,6 +2114,56 @@ class SyncHandler(BaseHTTPRequestHandler):
             "dailyRegenerated": regenerated,
         })
 
+    def _internal_set_password(self):
+        """供本机密码管理器调用：使用 NAV_SYNC_MANAGE_TOKEN 修改指定账号静态密码。"""
+        expected = os.environ.get("NAV_SYNC_MANAGE_TOKEN", "").strip()
+        if not expected:
+            self._send_error_json(404, "not_found")
+            return
+        real_ip = (self.headers.get("X-Real-IP") or "").strip()
+        if real_ip:
+            try:
+                if not ipaddress.ip_address(real_ip).is_loopback:
+                    self._send_error_json(403, "forbidden")
+                    return
+            except ValueError:
+                self._send_error_json(403, "forbidden")
+                return
+        provided = self.headers.get("X-Nav-Manage-Token", "")
+        if not provided:
+            auth_header = self.headers.get("Authorization", "")
+            if auth_header.lower().startswith("bearer "):
+                provided = auth_header[7:].strip()
+        if not hmac.compare_digest(provided, expected):
+            self._send_error_json(401, "unauthorized")
+            return
+        data, err = self._read_json()
+        if err:
+            self._send_json(400, {"ok": False, "error": "invalid_json"})
+            return
+        username = str(data.get("username") or "").strip()
+        password = str(data.get("password") or "")
+        if not username or len(password) < 8 or len(password) > 256:
+            self._send_json(400, {"ok": False, "error": "invalid_credentials"})
+            return
+        salt, pw_hash, iterations = hash_password(password)
+        con = connect_db(self.server.db_path)
+        try:
+            row = con.execute("SELECT id, username FROM users WHERE username=?", (username,)).fetchone()
+            if not row:
+                self._send_error_json(404, "user_not_found")
+                return
+            con.execute(
+                "UPDATE users SET pw_salt=?, pw_hash=?, iterations=? WHERE id=?",
+                (salt, pw_hash, iterations, row["id"]),
+            )
+            con.execute("DELETE FROM daily_passwords WHERE username=?", (row["username"].strip().lower(),))
+            con.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
+            con.commit()
+        finally:
+            con.close()
+        self._send_json(200, {"ok": True, "username": username})
+
     def _admin_test_sentence(self):
         if not self._require_admin():
             return
@@ -1778,6 +2188,7 @@ class SyncHandler(BaseHTTPRequestHandler):
         try:
             rows = con.execute(
                 "SELECT u.id, u.username, u.role, u.disabled, u.created_at, "
+                "u.github_id, u.github_login, "
                 "p.updated_at AS prefs_updated_at, "
                 "(SELECT COUNT(*) FROM sessions s WHERE s.user_id=u.id AND s.expires_at>?) AS sessions, "
                 "(SELECT COUNT(*) FROM daily_passwords d WHERE d.username=lower(u.username) AND d.day>=?) AS daily_days "
@@ -1795,6 +2206,8 @@ class SyncHandler(BaseHTTPRequestHandler):
             "prefsUpdatedAt": r["prefs_updated_at"] or 0,
             "sessions": r["sessions"],
             "dailyPassword": bool(r["daily_days"]),
+            "githubLinked": bool(r["github_id"]),
+            "githubLogin": r["github_login"] or "",
         } for r in rows]
 
     def _admin_create_user(self):
@@ -1876,6 +2289,9 @@ class SyncHandler(BaseHTTPRequestHandler):
                 salt, pw_hash, iterations = hash_password(pw)
                 sets += ["pw_salt=?", "pw_hash=?", "iterations=?"]
                 vals += [salt, pw_hash, iterations]
+            if data.get("unbindGithub"):
+                sets += ["github_id=?", "github_login=?", "github_avatar=?", "github_linked_at=?"]
+                vals += [None, None, None, None]
             vals.append(uid)
             con.execute(f"UPDATE users SET {', '.join(sets)} WHERE id=?", vals)
             if new_role != "admin" or (isinstance(data.get("password"), str) and data.get("password")):

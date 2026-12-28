@@ -1,10 +1,12 @@
 # nav-sync：导航页账号、配置同步与管理后台（v3）
 
+> `nav-sync` 是导航起始页 `index.html` 的后端同步服务，不是导航页本身。导航起始页是 `/opt/1panel/www/sites/guide.szjmhxd.online/index/index.html`；`nav-sync` 负责账号登录、GitHub OAuth、跨子域名配置同步、管理员后台、每日一句与壁纸代理。
+
 给 `guide.szjmhxd.online` 导航页提供登录、跨子域名设置同步和一套管理员后台，同时作为每日一句、诗词大语料、壁纸来源的服务端代理，避免把接口 Token、第三方 API Key 或鉴权暴露在浏览器里。
 
 - 单文件后端：`nav_sync.py`，只用 Python 3 标准库（`http.server` + `sqlite3` + `hashlib.pbkdf2_hmac` + `urllib`）。
 - 管理后台：`admin.html`，单文件、无外部依赖，由 `nav_sync.py` 直接提供（`/api/nav/admin`）。
-- 每日密码生成页：`passgen.html`，纯前端自包含页面（`/api/nav/passgen`），从 `/api/nav/passgen/rule` 读取当前规则；种子不离开浏览器。
+- 每日密码生成页：`passgen.html`，纯前端自包含页面（`/api/nav/passgen`），从 `/api/nav/passgen/rule` 读取当前规则；种子不离开浏览器。多服务场景请使用独立密码服务 `https://guide.szjmhxd.online/api/pass/admin`（仓库 `szjmhxd/guide-passgen`），由服务端按服务保存规则、密钥并执行下游改密。
 - 诗词语料：`poetry_corpus.json`，由 `import_poetry.py` 从 `byj233/ChinesePoetryLibrary` 整理，5,062 首短诗词，带 AI 题材标签、场景（12 类）与中国画配色映射（1.6 MB）。
 - 数据库：SQLite，默认 `/var/lib/nav-sync/nav.db`，权限 `600`，目录 `700`。
 - 口令：PBKDF2-HMAC-SHA256，210000 轮 + 每用户随机盐；不保存明文。管理员可启用每日轮换密码（见下）。
@@ -32,6 +34,8 @@
 | GET | `/sentence` | 抓取一条每日一句/诗词，返回 `{ok, provider, sentence:{text, from, author, type, categoryLabel, source, uuid}}`；`corpus` 额外带 `dynasty` / `scene` / `theme` / `tags`。不带 `nonce` 时 `corpus` 按北京时间当天固定，`?nonce=<随机值>` 随机换一句；上游失败返回 502 `upstream_failed` |
 | GET | `/passgen` | 返回 `passgen.html` 每日密码生成页 |
 | GET | `/passgen/rule` | 返回当前每日密码规则 `{rule, project, requiresSeed, variables}`，供生成页渲染（不含密钥） |
+| GET | `/auth/github/start?mode=login\|bind&next=/` | 跳转 GitHub OAuth 授权；`bind` 需要已登录 |
+| GET | `/auth/github/callback` | GitHub OAuth 回调：已绑定账号登录，或为当前登录账号绑定 GitHub |
 | GET | `/wallpaper/bing` | 服务端代理拉取 Bing 当日壁纸，内存缓存 1 小时，返回 `{url, title, copyright}` |
 | GET | `/wallpaper/wallhaven?q=&cat=&key=` | 服务端代理查询 Wallhaven（`purity=100` SFW，横向 16:9 ≥1920×1080，随机排序），`cat=anime\|general\|all`，`key` 可选；返回 `{ok, url, proxyUrl, source, title, page, resolution}` |
 | GET | `/wallpaper/nekos?category=` | 服务端代理查询 nekos.best v2，分类 `neko\|waifu\|husbando\|kitsune`，免 Key；返回 `{ok, url, proxyUrl, source, title, credit, page}` |
@@ -45,6 +49,7 @@
 | GET | `/me` | 未登录 401；已登录返回 `{user:{username, role, isAdmin}, prefs, updatedAt}`，没有云端配置时 `prefs:null` |
 | POST | `/login` | `{username,password}` → 设置 Cookie + 返回 `{user, prefs, updatedAt}`；管理员启用每日轮换后只接受北京时间当天的每日密码 |
 | POST | `/logout` | 删除当前会话并清 Cookie |
+| POST | `/password` | 登录账号设置新静态密码 `{password, currentPassword?}`；密码会话必须提供当前密码，GitHub 登录会话可直接设置新密码（用于找回密码）；会注销该账号其他会话 |
 | PUT | `/prefs` | `{prefs:{...}}` → 保存整份用户配置（收藏、布局、轮换背景、引擎偏好、壁纸来源与个人 API Key 等），`updatedAt` 使用服务器时间（毫秒），返回 `{updatedAt}` |
 
 前端以「最近修改为准」合并：`local.updatedAt <= remote.updatedAt` 时载入云端，否则上传本机。每次修改设置后 700ms 防抖上传。
@@ -89,6 +94,24 @@
 3. 用户填写的 Wallhaven Key / 自定义接口 Key 只保存在自己的账号配置（登录后同步，其他人不可见）或本机 localStorage（未登录）；服务端只在请求壁纸来源时使用，不写日志（日志 query string 统一脱敏为 `?…`），管理后台账号列表也不展示用户配置内容。
 
 后台「分类壁纸」的标签输入框支持中英文逗号或换行分隔；标签匹配优先于分类。
+
+## 内部改密接口（供本机密码服务调用）
+
+`POST /api/nav/internal/password`，请求体 `{"username":"admin","password":"新密码"}`：
+
+- 需要 nav-sync 进程环境变量 `NAV_SYNC_MANAGE_TOKEN`（建议放入 `/etc/systemd/system/nav-sync.service` 的 `[Service]`，不要写进仓库）；
+- 请求头可用 `X-Nav-Manage-Token: <token>` 或 `Authorization: Bearer <token>`；
+- 仅允许 loopback 直接访问：通过 OpenResty 转发时会带 `X-Real-IP`，非回环地址返回 403；
+- 成功后更新该账号的静态密码、关闭并清空该账号的每日密码日历、注销其全部会话（若调用方当前以该账号登录，需要重新登录）。
+
+独立密码服务 `szjmhxd/guide-passgen` 的 `pass-manager`（`/api/pass/`）可按服务保存规则与密钥，并通过 HTTP 适配器调用此接口改密；详见该仓库 `README.md`。
+
+## GitHub 登录与密码找回
+
+- 管理员在后台「GitHub 登录」页填写 GitHub OAuth App 的 Client ID、Client Secret 和回调地址（默认 `https://guide.szjmhxd.online/api/nav/auth/github/callback`），启用后导航页与管理员登录页会显示「使用 GitHub 登录」。
+- GitHub 只用于**已绑定账号**登录，不开放公开注册；未绑定的 GitHub 账号会被拒绝。
+- 已登录用户可在导航页「账户与同步」中绑定/查看自己的 GitHub；管理员也可在后台「GitHub 登录」页绑定当前管理员账号，并在账号列表解除绑定。
+- **密码找回**：绑定 GitHub 后，用 GitHub 登录可直接设置新密码；只使用密码且未绑定 GitHub 的账号仍由管理员在后台重置或服务器 CLI `set-password` 处理。未绑定 GitHub 的账号无法自助找回密码。
 
 ## 管理员每日轮换密码与密码生成页
 
