@@ -83,6 +83,11 @@ HITOKOTO_CATEGORIES = {
     "g": "其他", "h": "影视", "i": "诗词", "j": "音乐", "k": "哲学", "l": "抖机灵",
 }
 SENTENCE_PROVIDERS = ("builtin", "corpus", "hitokoto", "jinrishici", "custom")
+POEM_SCENE_LABELS = {
+    "mountain": "山水", "river": "江河", "bamboo": "翠竹", "blossom": "花木",
+    "lotus": "荷花", "moon": "明月", "snow": "冰雪", "waterfall": "瀑布",
+    "willow": "杨柳", "rain": "烟雨", "autumn": "秋色", "spring": "春光",
+}
 DEFAULT_ENDPOINTS = {
     "corpus": "",
     "hitokoto": "https://v1.hitokoto.cn/",
@@ -631,6 +636,7 @@ def public_config(cfg):
     out.pop("dailyPassword", None)
     gh = out.pop("githubOAuth", None) or {}
     out["github"] = {"enabled": bool(gh.get("enabled") and gh.get("clientId") and gh.get("clientSecret"))}
+    out["stats"] = {"corpusCount": corpus_count(), "matchedPoemCount": len(matched_corpus_poems(cfg))}
     return out
 
 
@@ -766,20 +772,64 @@ def _append_query(url, params):
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, urllib.parse.urlencode(q), parts.fragment))
 
 
-def fetch_sentence(cfg, timeout=7, nonce=None):
+def _poem_matches_wallpaper(poem, wallpaper):
+    if not isinstance(wallpaper, dict) or wallpaper.get("enabled") is False:
+        return False
+    if wallpaper.get("type") != "url":
+        return False
+    urls = wallpaper.get("urls")
+    if not isinstance(urls, list) or not urls:
+        return False
+    raw_tags = poem.get("g") if isinstance(poem.get("g"), list) else []
+    have = {str(t or "").strip().lower() for t in raw_tags if str(t or "").strip()}
+    scene = str(poem.get("s") or "")
+    if scene:
+        have.add(scene.lower())
+        if POEM_SCENE_LABELS.get(scene):
+            have.add(POEM_SCENE_LABELS[scene].lower())
+    theme = str(poem.get("c") or "")
+    if theme:
+        have.add(theme.lower())
+    tags = wallpaper.get("tags") if isinstance(wallpaper.get("tags"), list) else []
+    return any(str(t or "").strip().lower() in have for t in tags if str(t or "").strip())
+
+
+def matched_corpus_poems(cfg):
+    """返回标签能命中已启用图片壁纸的诗词（不含仅靠“全部分类”兜底的壁纸）。"""
+    walls = (cfg or {}).get("wallpapers") or []
+    if not isinstance(walls, list) or not walls:
+        return []
+    usable = [w for w in walls if isinstance(w, dict) and w.get("enabled") is not False
+              and w.get("type") == "url" and isinstance(w.get("urls"), list) and w.get("urls")]
+    if not usable:
+        return []
+    return [p for p in load_corpus() if any(_poem_matches_wallpaper(p, w) for w in usable)]
+
+
+def _pick_corpus_poem(poems, nonce):
+    if nonce:
+        return poems[random.SystemRandom().randrange(len(poems))]
+    digest = hashlib.sha256(cst_day().encode("utf-8")).digest()
+    return poems[int.from_bytes(digest[:8], "big") % len(poems)]
+
+
+def fetch_sentence(cfg, timeout=7, nonce=None, source=None, scope=None, cats=None):
     s = cfg.get("sentence", {})
     provider = s.get("provider", "builtin")
+    if source in ("poem", "hitokoto"):
+        provider = "corpus" if source == "poem" else "hitokoto"
     if provider == "builtin":
         return {"ok": True, "provider": "builtin", "sentence": None}
     if provider == "corpus":
         poems = load_corpus()
         if not poems:
             raise ValueError("尚未导入古诗词语料（poetry_corpus.json 不存在）")
-        if nonce:
-            poem = poems[random.SystemRandom().randrange(len(poems))]
-        else:
-            digest = hashlib.sha256(cst_day().encode("utf-8")).digest()
-            poem = poems[int.from_bytes(digest[:8], "big") % len(poems)]
+        want_scope = "matched" if scope == "matched" else "all"
+        if want_scope == "matched":
+            poems = matched_corpus_poems(cfg)
+            if not poems:
+                raise ValueError("当前没有与分类壁纸适配的诗词，请先在管理后台配置带标签的壁纸")
+        poem = _pick_corpus_poem(poems, nonce)
         sentence = {
             "text": poem.get("q", "")[:300],
             "from": poem.get("t", "")[:120],
@@ -792,9 +842,13 @@ def fetch_sentence(cfg, timeout=7, nonce=None):
             "theme": poem.get("c", ""),
             "tags": poem.get("g", [])[:12],
             "uuid": str(poem.get("i", ""))[:80],
+            "scope": want_scope,
         }
         return {"ok": True, "provider": "corpus", "sentence": sentence}
-    endpoint = s.get("endpoint") or DEFAULT_ENDPOINTS.get(provider, "")
+    if source == "hitokoto":
+        endpoint = s.get("endpoint") if s.get("provider") == "hitokoto" and s.get("endpoint") else DEFAULT_ENDPOINTS["hitokoto"]
+    else:
+        endpoint = s.get("endpoint") or DEFAULT_ENDPOINTS.get(provider, "")
     if not endpoint:
         raise ValueError("未配置每日一句接口地址")
     token = s.get("token") or ""
@@ -809,7 +863,13 @@ def fetch_sentence(cfg, timeout=7, nonce=None):
 
     if provider == "hitokoto":
         params = [("encode", "json")]
-        for c in s.get("categories") or []:
+        if source == "hitokoto":
+            hit_cats = [c for c in (cats or []) if c in HITOKOTO_CATEGORIES]
+            if not hit_cats:
+                hit_cats = ["a", "c", "h", "j"]
+        else:
+            hit_cats = list(s.get("categories") or [])
+        for c in hit_cats:
             params.append(("c", c))
         if s.get("minLength"):
             params.append(("min_length", str(s["minLength"])))
@@ -1019,13 +1079,13 @@ def _redact_for_cache(value):
     return hashlib.sha256(str(value).encode("utf-8")).hexdigest()[:16]
 
 
-def fetch_wallhaven_wallpaper(query, key="", cat="all"):
+def fetch_wallhaven_wallpaper(query, key="", cat="all", nonce=""):
     key = _clean_api_key(key, 80)
     q = re.sub(r"\s+", " ", str(query or "")).strip()[:64]
     if not q:
         q = "landscape"
     cats = {"anime": "010", "general": "100", "all": "111"}.get(str(cat), "111")
-    cache_key = "wallhaven|" + _redact_for_cache(f"{q}|{cats}|{key}")
+    cache_key = "wallhaven|" + _redact_for_cache(f"{q}|{cats}|{key}|{str(nonce or '')[:64]}")
     hit = _cache_get(cache_key)
     if hit:
         return hit
@@ -1092,10 +1152,10 @@ def _is_http_url(value):
         return False
 
 
-def fetch_custom_wallpaper(url, key=""):
+def fetch_custom_wallpaper(url, key="", nonce=""):
     target = _public_http_url(url)
     key = _clean_api_key(key, 200)
-    cache_key = "custom|" + _redact_for_cache(f"{target}|{key}")
+    cache_key = "custom|" + _redact_for_cache(f"{target}|{key}|{str(nonce or '')[:64]}")
     hit = _cache_get(cache_key)
     if hit:
         return hit
@@ -1582,8 +1642,16 @@ class SyncHandler(BaseHTTPRequestHandler):
             cfg = self._load_config()
             qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             nonce = (qs.get("nonce") or [""])[0][:64]
+            source = (qs.get("source") or [""])[0].strip().lower()
+            if source not in ("poem", "hitokoto"):
+                source = None
+            scope = (qs.get("scope") or [""])[0].strip().lower()
+            if scope not in ("all", "matched"):
+                scope = None
+            cats = [c.strip() for c in (qs.get("cats") or [""])[0].split(",") if c.strip()]
+            cats = [c for c in cats if c in HITOKOTO_CATEGORIES][:12]
             try:
-                out = fetch_sentence(cfg, nonce=nonce)
+                out = fetch_sentence(cfg, nonce=nonce, source=source, scope=scope, cats=cats)
                 self._send_json(200, out)
             except Exception as exc:
                 self._send_json(502, {"ok": False, "error": "upstream_failed", "detail": str(exc)[:200]})
@@ -1617,11 +1685,11 @@ class SyncHandler(BaseHTTPRequestHandler):
             q1 = lambda k, n=200: (qs.get(k) or [""])[0].strip()[:n]
             try:
                 if path.endswith("/wallhaven"):
-                    out = fetch_wallhaven_wallpaper(q1("q", 64), q1("key", 80), q1("cat", 12))
+                    out = fetch_wallhaven_wallpaper(q1("q", 64), q1("key", 80), q1("cat", 12), q1("nonce", 64))
                 elif path.endswith("/nekos"):
                     out = fetch_nekos_wallpaper(q1("category", 20))
                 else:
-                    out = fetch_custom_wallpaper(q1("url", 800), q1("key", 200))
+                    out = fetch_custom_wallpaper(q1("url", 800), q1("key", 200), q1("nonce", 64))
                 self._send_json(200, out)
             except Exception as exc:
                 self._send_json(502, {"ok": False, "error": "upstream_failed", "detail": str(exc)[:200]})
